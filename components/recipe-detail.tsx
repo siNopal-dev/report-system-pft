@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef } from 'react';
-import { fields, total } from '../lib/template-fa.mjs';
+import { fields } from '../lib/template-fa.mjs';
 
 type RecipeDetailProps = {
   record: any;
@@ -67,46 +67,6 @@ export default function RecipeDetail({
               </p>
             </div>
           ))}
-        </div>
-
-        {['lusi', 'pakan'].map((side) => (
-          <section key={side}>
-            <h3>Kebutuhan benang {side}</h3>
-
-            <div className="table">
-              <table>
-                <thead>
-                  <tr>
-                    <th>Nomor benang</th>
-                    <th>Warna</th>
-                    <th>KG</th>
-                  </tr>
-                </thead>
-
-                <tbody>
-                  {data[side].map((row: any, index: number) => (
-                    <tr key={index}>
-                      <td>{row.yarn}</td>
-                      <td>{row.color}</td>
-                      <td>{row.kg}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-
-            <p>
-              Total: <strong>{total(data[side]).toLocaleString('id-ID')} kg</strong>{' '}
-              · Total tercetak: {data.printed?.[side] ?? '—'}
-            </p>
-          </section>
-        ))}
-
-        <div className="grand">
-          Total kebutuhan
-          <strong>
-            {(total(data.lusi) + total(data.pakan)).toLocaleString('id-ID')} kg
-          </strong>
         </div>
 
         <h3>Catatan pemeriksaan</h3>

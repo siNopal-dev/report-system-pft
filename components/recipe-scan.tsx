@@ -1,27 +1,15 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { blank, fields, templates, total, number } from '../lib/template-fa.mjs';
+import { blank, fields, templates } from '../lib/template-fa.mjs';
 import { readDocument } from '../lib/ocr';
 import { downloadRecipe } from '../lib/excel';
 import AppShell from './app-shell';
 import Camera from './camera';
 import DocumentEditor from './document-editor';
 
-type Row = {
-  yarn: string;
-  color: string;
-  kg: string;
-};
-
 type Recipe = {
   identity: Record<string, string>;
-  lusi: Row[];
-  pakan: Row[];
-  printed: {
-    lusi: number | null;
-    pakan: number | null;
-  };
   notes: string;
 };
 
@@ -31,10 +19,13 @@ type RecipeScanProps = {
   editId: string | null;
 };
 
+const machines = ['AIR JET LOOM', 'SHUTTLE', 'RAPPIER DOBBY', 'RAPPIER JAQ', 'RAPPIER CAM', 'RAPPIER BMT', 'RAPPIER DBM', 'Rappier Double Beam'];
+const localDate = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jakarta', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+
 const fieldOrder = ['X', 'Y', 'lebar', 'tinggi'];
 
 export default function RecipeScan({ username, role, editId }: RecipeScanProps) {
-  const [data, setData] = useState<Recipe>(blank);
+  const [data, setData] = useState<Recipe>(() => ({ ...blank(), identity: { ...blank().identity, tanggal: localDate() } }));
   const [file, setFile] = useState<File | null>(null);
   const [prepared, setPrepared] = useState<HTMLCanvasElement | null>(null);
   const [busy, setBusy] = useState(false);
@@ -61,7 +52,7 @@ export default function RecipeScan({ username, role, editId }: RecipeScanProps) 
         if (!record) throw Error('Arsip resep tidak ditemukan.');
 
         if (active) {
-          setData(record.data);
+          setData({ ...record.data, identity: { ...record.data.identity, tanggal: record.data.identity?.tanggal || record.created_at?.slice(0, 10) || localDate() } });
           setStatus(
             `Mengedit resep ${record.recipe_number}. Periksa perubahan sebelum menyimpan.`,
           );
@@ -84,13 +75,9 @@ export default function RecipeScan({ username, role, editId }: RecipeScanProps) 
   async function scan() {
     if (!file || !prepared) return;
 
-    const hasData =
-      data.identity.kode ||
-      data.identity.resep ||
-      data.lusi.length ||
-      data.pakan.length;
+    const hasData = data.identity.kode || data.identity.resep;
 
-    if (hasData && !confirm('Hasil OCR akan mengganti isian formulir. Lanjutkan?')) {
+    if (hasData && !confirm('Hasil OCR akan memperbarui kolom identitas yang berhasil terbaca. Lanjutkan?')) {
       return;
     }
 
@@ -104,9 +91,9 @@ export default function RecipeScan({ username, role, editId }: RecipeScanProps) 
 
       const result = await readDocument(file, regions, setStatus, copy);
 
-      edit(result.data);
-      setRaw(JSON.stringify(result.parts, null, 2));
-      setStatus('Pembacaan selesai. Periksa semua kolom dan peringatan total.');
+       edit({ ...data, identity: { ...data.identity, ...Object.fromEntries(Object.entries(result.data.identity).filter(([, value]) => value)) } });
+      setRaw(Object.entries(result.parts).map(([area, text]) => `${area}:\n${text}`).join('\n\n'));
+       setStatus('Pembacaan selesai. Periksa identitas, tanggal, mesin, dan motif sebelum menyimpan.');
     } catch (error) {
       setStatus(String(error));
     } finally {
@@ -115,24 +102,18 @@ export default function RecipeScan({ username, role, editId }: RecipeScanProps) 
   }
 
   async function save() {
-    const invalidRow = [...data.lusi, ...data.pakan].some(
-      (row) =>
-        !row.yarn.trim() ||
-        !row.color.trim() ||
-        !Number.isFinite(number(row.kg)) ||
-        number(row.kg) <= 0,
-    );
+    if (!data.identity.tanggal || !/^\d{4}-\d{2}-\d{2}$/.test(data.identity.tanggal) || !data.identity.mesin?.trim() || !data.identity.motif?.trim()) {
+      setStatus('Isi tanggal, identifikasi mesin, dan motif sebelum menyimpan.');
+      return;
+    }
 
     if (
       !reviewed ||
       !data.identity.resep.trim() ||
-      !data.identity.kode.trim() ||
-      !data.lusi.length ||
-      !data.pakan.length ||
-      invalidRow
+      !data.identity.kode.trim()
     ) {
       setStatus(
-        'Isi kode, nomor resep, dan seluruh rincian lusi/pakan dengan KG positif, lalu konfirmasi pemeriksaan.',
+        'Isi kode dan nomor resep, lalu konfirmasi pemeriksaan identitas produk.',
       );
       return;
     }
@@ -180,7 +161,7 @@ export default function RecipeScan({ username, role, editId }: RecipeScanProps) 
 
     setPrepared(null);
     setFile(selected);
-    setStatus('Dokumen dipilih. Jalankan OCR untuk memperbarui isian.');
+    setStatus('Dokumen dipilih. Jalankan OCR untuk membaca identitas produk.');
   }
 
   function updateRegion(name: string, values: number[], index: number, value: number) {
@@ -193,15 +174,13 @@ export default function RecipeScan({ username, role, editId }: RecipeScanProps) 
     if (insideBounds) setRegions({ ...regions, [name]: next });
   }
 
-  const sides = ['lusi', 'pakan'] as const;
-
   return (
     <AppShell username={username} role={role}>
       <div className="page-heading">
         <small>PRODUCTION PLANNING & CONTROL</small>
         <h1>{editId ? 'Edit Resep FA' : 'Scan & Pembacaan Resep FA'}</h1>
         <p>
-          Unggah resep, baca otomatis, koreksi data, dan simpan kebutuhan benang.
+          Pindai resep untuk mengisi identitas produk, validasi hasil OCR, lalu simpan untuk rekap bulanan.
         </p>
       </div>
 
@@ -276,9 +255,9 @@ export default function RecipeScan({ username, role, editId }: RecipeScanProps) 
             ))}
           </details>
 
-          <details>
+          <details open>
             <summary>Hasil Pembacaan OCR</summary>
-            <p>Periksa teks sumber untuk bagian yang belum terbaca.</p>
+            <p>Periksa teks sumber identitas, motif, dan tanggal untuk bagian yang belum terbaca.</p>
             <pre>{raw || 'Belum ada hasil.'}</pre>
           </details>
         </section>
@@ -292,14 +271,23 @@ export default function RecipeScan({ username, role, editId }: RecipeScanProps) 
               </div>
             )}
 
-            <h2>2. Identitas Produk</h2>
+            <h2>2. Identitas Produk & Validasi</h2>
+            <p>Nomor resep dihitung sekali dalam laporan. Periksa hasil scan dan lengkapi kolom yang belum terbaca.</p>
 
             <div className="grid">
               {Object.entries(fields).map(([key, label]) => (
                 <label key={key}>
                   {String(label)}
-                  <input
+                  {key === 'mesin' ? (
+                    <select disabled={busy} required value={data.identity[key] || ''} onChange={(event) => edit({ ...data, identity: { ...data.identity, mesin: event.target.value } })}>
+                      <option value="">Pilih mesin</option>
+                      {machines.map((machine) => <option key={machine}>{machine}</option>)}
+                      {data.identity.mesin && !machines.includes(data.identity.mesin) && <option>{data.identity.mesin}</option>}
+                    </select>
+                  ) : <input
                     disabled={busy}
+                    type={key === 'tanggal' ? 'date' : 'text'}
+                    required={['resep', 'tanggal', 'motif'].includes(key)}
                     value={data.identity[key] || ''}
                     onChange={(event) =>
                       edit({
@@ -307,162 +295,14 @@ export default function RecipeScan({ username, role, editId }: RecipeScanProps) 
                         identity: { ...data.identity, [key]: event.target.value },
                       })
                     }
-                  />
+                  />}
                 </label>
               ))}
             </div>
           </section>
 
-          {sides.map((side) => (
-            <section className="panel" key={side}>
-              <div className="section-head">
-                <h2>
-                  {side === 'lusi'
-                    ? '3. Kebutuhan Benang Lusi'
-                    : '4. Kebutuhan Benang Pakan'}
-                </h2>
-                <button
-                  disabled={busy}
-                  onClick={() =>
-                    edit({
-                      ...data,
-                      [side]: [...data[side], { yarn: '', color: '', kg: '' }],
-                    })
-                  }
-                >
-                  + Tambah baris
-                </button>
-              </div>
-
-              <div className="table">
-                <table>
-                  <thead>
-                    <tr>
-                      <th>Nomor benang</th>
-                      <th>Warna</th>
-                      <th>KG</th>
-                      <th></th>
-                    </tr>
-                  </thead>
-
-                  <tbody>
-                    {data[side].map((row, rowIndex) => (
-                      <tr key={rowIndex}>
-                        {(['yarn', 'color', 'kg'] as const).map((key) => (
-                          <td key={key}>
-                            <input
-                              disabled={busy}
-                              aria-label={`${side} ${rowIndex + 1} ${key}`}
-                              value={row[key]}
-                              onChange={(event) =>
-                                edit({
-                                  ...data,
-                                  [side]: data[side].map((item, index) =>
-                                    index === rowIndex
-                                      ? { ...item, [key]: event.target.value }
-                                      : item,
-                                  ),
-                                })
-                              }
-                            />
-                          </td>
-                        ))}
-                        <td>
-                          <button
-                            disabled={busy}
-                            aria-label={`Hapus ${side} ${rowIndex + 1}`}
-                            onClick={() =>
-                              edit({
-                                ...data,
-                                [side]: data[side].filter(
-                                  (_, index) => index !== rowIndex,
-                                ),
-                              })
-                            }
-                          >
-                            ×
-                          </button>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-
-                {!data[side].length && (
-                  <p className="empty">
-                    Belum ada rincian. Baca dokumen atau tambahkan baris.
-                  </p>
-                )}
-              </div>
-
-              <div className="subtotal">
-                Total {side}
-                <strong>
-                  {total(data[side]).toLocaleString('id-ID', {
-                    minimumFractionDigits: 2,
-                  })}{' '}
-                  kg
-                </strong>
-              </div>
-
-              <label>
-                Total tercetak pada dokumen (opsional)
-                <input
-                  disabled={busy}
-                  type="number"
-                  step="0.01"
-                  value={data.printed[side] ?? ''}
-                  onChange={(event) =>
-                    edit({
-                      ...data,
-                      printed: {
-                        ...data.printed,
-                        [side]:
-                          event.target.value === ''
-                            ? null
-                            : Number(event.target.value),
-                      },
-                    })
-                  }
-                />
-              </label>
-
-              {data.printed[side] !== null &&
-                Math.abs(total(data[side]) - data.printed[side]!) > 0.005 && (
-                  <p className="warning">
-                    Total rincian berbeda dari total tercetak {data.printed[side]} kg.
-                    Periksa dokumen dan catat penyebab selisih.
-                  </p>
-                )}
-            </section>
-          ))}
-
           <section className="panel">
-            <h2>5. Rekap Kebutuhan Benang</h2>
-
-            <div className="recap">
-              {sides.map((side) => (
-                <div className="grand" key={side}>
-                  Total {side}
-                  <strong>
-                    {total(data[side]).toLocaleString('id-ID', {
-                      minimumFractionDigits: 2,
-                    })}{' '}
-                    kg
-                  </strong>
-                </div>
-              ))}
-            </div>
-
-            <div className="grand">
-              Total kebutuhan
-              <strong>
-                {(total(data.lusi) + total(data.pakan)).toLocaleString('id-ID', {
-                  minimumFractionDigits: 2,
-                })}{' '}
-                kg
-              </strong>
-            </div>
+            <h2>3. Validasi & Simpan</h2>
 
             <label>
               Catatan pemeriksaan
@@ -480,8 +320,7 @@ export default function RecipeScan({ username, role, editId }: RecipeScanProps) 
                 checked={reviewed}
                 onChange={(event) => setReviewed(event.target.checked)}
               />
-              Saya sudah memeriksa identitas, nomor benang, warna, KG, dan selisih
-              total.
+              Saya sudah memeriksa identitas produk, tanggal, mesin, dan motif berdasarkan dokumen.
             </label>
 
             <div className="actions">

@@ -34,13 +34,22 @@ test('split merged header columns without leaking labels into values', () => {
   const d = parseFA({
     header:
       'Kode Produksi : P.46 Konstruksi : 30s TR x 30s TR\nNomor Desain : BB-460745ELKL\nNomor Resep : 46BB--0745E(DB) Corak : Bintingan Besar\nIsi Beam : 1000 Ptg x 2 Beam\nNo.Beam : ....\nMesin : Rappier Double Beam\nNo. Mesin :',
-    lusi: '1680 80,64 Hitam',
-    pakan: '',
+    motif: 'RS 139 CM\nNOVEMBER',
+    footer: '7 November 2026\ndibuat oleh',
   });
 
   assert.equal(d.identity.kode, 'P.46');
   assert.equal(d.identity.konstruksi, '30s TR x 30s TR');
   assert.equal(d.identity.corak, 'Bintingan Besar');
   assert.equal(d.identity.noBeam, '');
-  assert.equal(d.lusi[0].yarn, '30s TR');
+  assert.equal(d.identity.motif, 'RS 139 CM');
+  assert.equal(d.identity.tanggal, '2026-11-07');
+  assert.equal(d.identity.mesin, 'Rappier Double Beam');
+  assert.equal(d.lusi, undefined);
+});
+
+test('identity scan ignores invalid document date instead of inventing one', () => {
+  const d = parseFA({ headerLeft: 'Kode Produksi : P.46\nNomor Resep : 46BB--0745E(DB)', footer: '31 November 2026' });
+  assert.equal(d.identity.tanggal, '');
+  assert.equal(d.identity.kode, 'P.46');
 });

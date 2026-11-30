@@ -1,4 +1,4 @@
-import { fields, number, total } from './template-fa.mjs';
+import { fields } from './template-fa.mjs';
 
 const spreadsheetType =
   'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
@@ -17,32 +17,6 @@ export async function downloadRecipe(data: any) {
   }
 
   identity.addRow(['Catatan', String(data.notes || '')]);
-
-  for (const side of ['lusi', 'pakan']) {
-    const sheet = book.addWorksheet(side === 'lusi' ? 'Lusi' : 'Pakan');
-    sheet.addRow(['Nomor benang', 'Warna', 'KG']);
-
-    for (const row of data[side]) {
-      sheet.addRow([
-        String(row.yarn),
-        String(row.color),
-        Number.isFinite(number(row.kg)) ? number(row.kg) : String(row.kg),
-      ]);
-    }
-
-    sheet.addRow(['', 'Total', total(data[side])]);
-    sheet.addRow(['', 'Total tercetak', data.printed?.[side] ?? '']);
-    sheet.getColumn(3).numFmt = '#,##0.00';
-  }
-
-  const summary = book.addWorksheet('Rekap');
-  summary.addRows([
-    ['Bagian', 'Total KG'],
-    ['Lusi', total(data.lusi)],
-    ['Pakan', total(data.pakan)],
-    ['Total', total(data.lusi) + total(data.pakan)],
-  ]);
-  summary.getColumn(2).numFmt = '#,##0.00';
 
   book.eachSheet((sheet) => {
     sheet.views = [{ state: 'frozen', ySplit: 1 }];
@@ -76,8 +50,6 @@ export async function downloadArchive(records: any[]) {
   book.creator = 'Report System';
 
   const recap = book.addWorksheet('Semua Resep');
-  const detail = book.addWorksheet('Rincian Benang');
-
   recap.addRow([
     'Nomor Resep',
     'Tanggal',
@@ -85,19 +57,8 @@ export async function downloadArchive(records: any[]) {
     'Nomor Desain',
     'Konstruksi',
     'Corak',
-    'Total Lusi KG',
-    'Total Pakan KG',
-    'Total KG',
     'Catatan',
-  ]);
-
-  detail.addRow([
-    'Nomor Resep',
-    'Tanggal',
-    'Bagian',
-    'Nomor Benang',
-    'Warna',
-    'KG',
+    'Tanggal Resep', 'Mesin', 'Motif', 'Nomor Beam', 'Isi Beam', 'Nomor Mesin',
   ]);
 
   for (const record of records) {
@@ -113,27 +74,14 @@ export async function downloadArchive(records: any[]) {
       data.identity?.desain || '',
       data.identity?.konstruksi || '',
       data.identity?.corak || '',
-      total(data.lusi || []),
-      total(data.pakan || []),
-      total(data.lusi || []) + total(data.pakan || []),
       data.notes || '',
+      data.identity?.tanggal || '', data.identity?.mesin || '', data.identity?.motif || '',
+      data.identity?.noBeam || '', data.identity?.beam || '', data.identity?.noMesin || '',
     ]);
 
-    for (const side of ['lusi', 'pakan']) {
-      for (const row of data[side] || []) {
-        detail.addRow([
-          String(record.recipe_number),
-          date,
-          side,
-          String(row.yarn || ''),
-          String(row.color || ''),
-          Number.isFinite(number(row.kg)) ? number(row.kg) : String(row.kg || ''),
-        ]);
-      }
-    }
   }
 
-  for (const sheet of [recap, detail]) {
+  for (const sheet of [recap]) {
     sheet.views = [{ state: 'frozen', ySplit: 1 }];
     sheet.getRow(1).font = { bold: true, color: { argb: 'FFFFFFFF' } };
     sheet.getRow(1).fill = {
@@ -145,9 +93,6 @@ export async function downloadArchive(records: any[]) {
     sheet.getColumn(2).numFmt = 'dd/mm/yyyy hh:mm';
   }
 
-  for (const column of [7, 8, 9]) recap.getColumn(column).numFmt = '#,##0.00';
-  detail.getColumn(6).numFmt = '#,##0.00';
-
   const buffer = await book.xlsx.writeBuffer();
   const url = URL.createObjectURL(new Blob([buffer as BlobPart], { type: spreadsheetType }));
   const link = document.createElement('a');
@@ -156,5 +101,25 @@ export async function downloadArchive(records: any[]) {
   link.download = 'Arsip_Resep_FA.xlsx';
   link.click();
 
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+export async function downloadIdentification(records: any[], month?: string) {
+  const { Workbook } = await import('exceljs');
+  const book = new Workbook();
+  const sheet = book.addWorksheet('Identifikasi Resep');
+  sheet.addRow(['Tanggal', 'Nomor Resep', 'Nomor Desain', 'Corak / Produk', 'Konstruksi', 'Nomor Beam', 'Isi Beam', 'Nomor Mesin', 'Mesin', 'Motif']);
+  for (const record of records) {
+    const i = record.data?.identity || {};
+    sheet.addRow([i.tanggal || record.created_at.slice(0, 10), record.recipe_number, i.desain || '', i.corak || '', i.konstruksi || '', i.noBeam || '', i.beam || '', i.noMesin || '', i.mesin || '', i.motif || '']);
+  }
+  sheet.views = [{ state: 'frozen', ySplit: 1 }];
+  sheet.getRow(1).font = { bold: true, color: { argb: 'FFFFFFFF' } };
+  sheet.getRow(1).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF163B65' } };
+  sheet.columns.forEach((column) => column.width = 23);
+  const buffer = await book.xlsx.writeBuffer();
+  const url = URL.createObjectURL(new Blob([buffer as BlobPart], { type: spreadsheetType }));
+  const link = document.createElement('a');
+  link.href = url; link.download = month ? `Laporan_Scan_Resep_${month}.xlsx` : 'Identifikasi_Semua_Resep.xlsx'; link.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }

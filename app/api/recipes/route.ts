@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { database } from '../../../lib/server-db';
 import { currentUser, sameOrigin } from '../../../lib/auth';
-import { number, fields } from '../../../lib/template-fa.mjs';
+import { fields } from '../../../lib/template-fa.mjs';
 
 export const dynamic = 'force-dynamic';
 
@@ -15,41 +15,18 @@ export function valid(data: any) {
         typeof data.identity[key] === 'string' && data.identity[key].length <= 2000,
     ) &&
     data.identity.kode.trim() &&
-    data.identity.resep.trim();
+    data.identity.resep.trim() &&
+    data.identity.mesin.trim() &&
+    data.identity.motif.trim() &&
+    /^\d{4}-\d{2}-\d{2}$/.test(data.identity.tanggal) &&
+    !Number.isNaN(Date.parse(data.identity.tanggal)) &&
+    new Date(data.identity.tanggal + 'T00:00:00Z').toISOString().slice(0, 10) === data.identity.tanggal;
 
   if (!identityValid) return false;
 
   if (typeof data.notes !== 'string' || data.notes.length > 10000) return false;
 
-  const printedValid = data.printed && ['lusi', 'pakan'].every((side) => {
-    const rowsValid =
-      Array.isArray(data[side]) &&
-      data[side].length > 0 &&
-      data[side].length <= 200 &&
-      data[side].every(
-        (row: any) =>
-          row &&
-          typeof row.yarn === 'string' &&
-          row.yarn.trim() &&
-          row.yarn.length <= 200 &&
-          typeof row.color === 'string' &&
-          row.color.trim() &&
-          row.color.length <= 500 &&
-          typeof row.kg === 'string' &&
-          Number.isFinite(number(row.kg)) &&
-          number(row.kg) > 0,
-      );
-
-    const totalValid =
-      data.printed[side] === null ||
-      (typeof data.printed[side] === 'number' &&
-        Number.isFinite(data.printed[side]) &&
-        data.printed[side] >= 0);
-
-    return rowsValid && totalValid;
-  });
-
-  return Boolean(printedValid);
+  return true;
 }
 
 export async function POST(request: NextRequest) {
@@ -104,11 +81,17 @@ export async function POST(request: NextRequest) {
       return NextResponse.json(
         {
           error:
-            'Periksa identitas, nomor benang, warna, dan KG positif pada seluruh baris.',
+            'Periksa kode, nomor resep, tanggal, mesin, motif, dan identitas produk.',
         },
         { status: 400 },
       );
     }
+
+    const duplicate = await database().query(
+      'select 1 from public.ppc_documents where app_user_id=$1 and lower(recipe_number)=lower($2) limit 1',
+      [user.id, body.data.identity.resep.trim()],
+    );
+    if (duplicate.rows.length) return NextResponse.json({ error: 'Nomor resep sudah tersimpan. Periksa kemungkinan duplikasi.' }, { status: 409 });
 
     const { rows } = await database().query(
       'insert into public.ppc_documents(app_user_id,owner_id,template_key,recipe_number,source_name,data) values($1,null,$2,$3,$4,$5) returning id',

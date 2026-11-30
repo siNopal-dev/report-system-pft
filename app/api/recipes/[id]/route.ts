@@ -60,12 +60,18 @@ export async function PUT(request: NextRequest, { params }: Context) {
 
   if (!valid(body?.data)) {
     return NextResponse.json(
-      { error: 'Periksa identitas, rincian benang, dan KG positif.' },
+      { error: 'Periksa kode, nomor resep, tanggal, mesin, motif, dan identitas produk.' },
       { status: 400 },
     );
   }
 
   try {
+    const duplicate = await database().query(
+      'select 1 from public.ppc_documents where app_user_id=$1 and id<>$2 and lower(recipe_number)=lower($3) limit 1',
+      [user.id, id, body.data.identity.resep.trim()],
+    );
+    if (duplicate.rows.length) return NextResponse.json({ error: 'Nomor resep sudah dipakai.' }, { status: 409 });
+
     const { rows } = await database().query(
       'update public.ppc_documents set recipe_number=$1,data=$2 where id=$3 and app_user_id=$4 returning id',
       [body.data.identity.resep.trim(), JSON.stringify(body.data), id, user.id],
