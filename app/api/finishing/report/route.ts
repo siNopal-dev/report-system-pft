@@ -12,7 +12,7 @@ export async function GET(request:NextRequest){
  try {const user=await access();if(!user)return fail('Silakan login dengan akses finishing.',403);
  const month=request.nextUrl.searchParams.get('month');if(!validMonth(month))return fail('Periode tidak valid.',400);
  const allowed=permitted(user.access_role,allowedSections(user));
- const {rows}=await database().query('select report_date::text, section, values_json, updated_at::text from public.finishing_daily_report where report_date >= $1::date and report_date < ($1::date + interval \'1 month\') and section=any($2::text[]) order by report_date',[month+'-01',allowed.map(d=>d.id)]);
+ const {rows}=await database().query('select report_date::text, section, values_json, updated_at::text from public.finishing_daily_report where report_date >= $1::date and report_date < ($1::date + interval \'1 month\') and section=any($2::text[]) and values_json <> \'{}\'::jsonb order by report_date',[month+'-01',allowed.map(d=>d.id)]);
  return NextResponse.json({data:rows,allowed:allowed.map(d=>d.id)},{headers:{'Cache-Control':'no-store'}});
  }catch{return fail('Gagal memuat laporan. Periksa migrasi database.',500)}
 }
@@ -25,9 +25,10 @@ async function write(request:NextRequest,mode:'add'|'edit'){
  if(!section||!permitted(user.access_role,allowedSections(user)).includes(section)||!validMonth(month)||typeof date!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(date)||!date.startsWith(month+'-')||Number.isNaN(Date.parse(date+'T00:00:00Z'))||new Date(date+'T00:00:00Z').toISOString().slice(0,10)!==date)return fail('Tanggal atau bagian tidak valid.',400);
  const values=body?.values;if(!values||typeof values!=='object'||Array.isArray(values))return fail('Data tidak valid.',400);
  const keys=inputKeys(section);if(Object.keys(values).some(k=>!keys.includes(k)))return fail('Kolom tidak valid.',400);
+ if(Object.keys(values).length===0)return fail('Isi setidaknya satu kolom sebelum menyimpan.',400);
  for(const val of Object.values(values)){if(typeof val!=='number'||!Number.isFinite(val)||val<0||val>1e9)return fail('Jumlah harus angka positif.',400)}
  if(mode==='add'){
-  const {rowCount}=await database().query('insert into public.finishing_daily_report(report_date,section,values_json) values($1,$2,$3::jsonb) on conflict do nothing',[date,section.id,JSON.stringify(values)]);
+  const {rowCount}=await database().query("insert into public.finishing_daily_report(report_date,section,values_json) values($1,$2,$3::jsonb) on conflict (report_date,section) do update set values_json=excluded.values_json, updated_at=clock_timestamp() where finishing_daily_report.values_json='{}'::jsonb",[date,section.id,JSON.stringify(values)]);
   if(!rowCount)return fail('Tanggal ini sudah berisi data. Gunakan tombol Edit.',409);
  }else{
   if(typeof body.version!=='string'||body.version.length<20||body.version.length>80)return fail('Versi data tidak valid. Muat ulang halaman.',400);
