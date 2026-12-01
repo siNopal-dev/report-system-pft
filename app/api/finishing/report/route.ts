@@ -39,3 +39,17 @@ async function write(request:NextRequest,mode:'add'|'edit'){
 }
 export const POST=(request:NextRequest)=>write(request,'add');
 export const PUT=(request:NextRequest)=>write(request,'edit');
+export async function DELETE(request:NextRequest){
+ if(!sameOrigin(request))return fail('Permintaan tidak diizinkan.',403);
+ try{
+  const user=await access();if(!user)return fail('Akses ditolak.',403);
+  const raw=await request.text();if(raw.length>10000)return fail('Data terlalu besar.',400);
+  const body=JSON.parse(raw);const section=definitions.find(d=>d.id===body?.section);
+  const date=body?.date;const month=body?.month;
+  if(!section||!permitted(user.access_role,allowedSections(user)).includes(section)||!validMonth(month)||typeof date!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(date)||!date.startsWith(month+'-')||Number.isNaN(Date.parse(date+'T00:00:00Z'))||new Date(date+'T00:00:00Z').toISOString().slice(0,10)!==date)return fail('Tanggal atau bagian tidak valid.',400);
+  if(typeof body.version!=='string'||body.version.length<20||body.version.length>80)return fail('Versi data tidak valid. Muat ulang halaman.',400);
+  const {rowCount}=await database().query('delete from public.finishing_daily_report where report_date=$1 and section=$2 and updated_at::text=$3',[date,section.id,body.version]);
+  if(!rowCount)return fail('Data telah berubah atau tidak ditemukan. Muat ulang sebelum menghapus.',409);
+  return NextResponse.json({ok:true});
+ }catch{return fail('Gagal menghapus laporan.',500)}
+}
