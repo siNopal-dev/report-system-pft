@@ -17,11 +17,12 @@ export type FinishingData = {
 };
 export function finishingAllowed(user: { access_role: string; process_stage?: string | null }) {
   return user.access_role === 'all' || user.access_role === 'finishing' ||
-    (user.access_role === 'process' && ['Bakar Bulu', 'Stenter', 'Desizing / Washing', 'Calender'].includes(user.process_stage || ''));
+    (user.access_role === 'process' && allowedSections(user).length > 0);
 }
 export function allowedSections(user: { access_role: string; process_stage?: string | null }): FinishingSection[] {
   if (user.access_role !== 'process') return finishingSections;
-  const stage = user.process_stage === 'Desizing / Washing' ? 'Desizing/Washing' : user.process_stage;
+  const stage = user.process_stage === 'Desizing / Washing' ? 'Desizing/Washing'
+    : user.process_stage === 'Calender' ? 'Calendar' : user.process_stage;
   return finishingSections.filter(section => section === stage);
 }
 export function validDate(value: unknown): value is string {
