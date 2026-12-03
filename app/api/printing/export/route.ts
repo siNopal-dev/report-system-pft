@@ -43,7 +43,7 @@ export async function GET() {
     sheet.views = [{ state: 'frozen', ySplit: 1 }];
     sheet.autoFilter = { from: 'A1', to: `H${Math.max(1, sheet.rowCount)}` };
     sheet.getColumn('date').numFmt = 'dd/mm/yyyy';
-    sheet.getColumn('quantity').numFmt = '#,##0.###';
+    sheet.getColumn('quantity').numFmt = '#,##0';
     sheet.getColumn('minutes').numFmt = '#,##0';
     sheet.getColumn('issues').alignment = { wrapText: true, vertical: 'top' };
     sheet.getColumn('notes').alignment = { wrapText: true, vertical: 'top' };
