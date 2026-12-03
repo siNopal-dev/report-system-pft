@@ -120,7 +120,7 @@ export async function GET(request: NextRequest) {
     if (id !== null && !validId(id)) return fail('ID tidak valid.', 400);
     const { rows } = await database().query(
       `select id,production_date::text,shift,mc_flat,
-        coalesce(production_quantity,production_meters)::float8 as production_quantity,
+        production_quantity::float8 as production_quantity,
         unit,lost_minutes,issue,issues,notes,created_at
        from public.printing_lost_time
        ${id ? 'where id=$1' : 'order by production_date desc,created_at desc limit 5000'}`,
@@ -158,10 +158,10 @@ export async function PUT(request: NextRequest) {
 
     const { rows } = await database().query(
       `update public.printing_lost_time set production_date=$1,shift=$2,mc_flat=$3,
-       production_quantity=$4,unit=$5,production_meters=$6,lost_minutes=$7,
-       issue=$8,issues=$9::jsonb,notes=$10,updated_at=now() where id=$11 returning id`,
+       production_quantity=$4,unit=$5,lost_minutes=$6,
+       issue=$7,issues=$8::jsonb,notes=$9,updated_at=now() where id=$10 returning id`,
       [value.date,value.shift,value.machine,value.quantity,value.unit,
-        value.unit === 'Meter' ? value.quantity : null,value.minutes,value.issue,
+        value.minutes,value.issue,
         JSON.stringify(value.entries),value.notes,body.id],
     );
     return rows.length ? NextResponse.json({ id: rows[0].id }) : fail('Data tidak ditemukan.', 404);

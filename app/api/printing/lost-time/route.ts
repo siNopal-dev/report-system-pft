@@ -115,7 +115,7 @@ export async function GET() {
     }
 
     const { rows } = await database().query(
-      'select id,production_date::text,shift,mc_flat,production_meters::float8,lost_minutes,issue,issues,notes,created_at from public.printing_lost_time order by production_date desc,created_at desc limit 5000',
+      `select id,production_date::text,shift,mc_flat,case when unit='Meter' then production_quantity::float8 else null end as production_meters,lost_minutes,issue,issues,notes,created_at from public.printing_lost_time order by production_date desc,created_at desc limit 5000`,
     );
 
     return NextResponse.json(
@@ -152,7 +152,7 @@ export async function POST(request: NextRequest) {
     if (!value) return fail('Periksa tanggal, pilihan, dan angka pada formulir.', 400);
 
     const { rows } = await database().query(
-      'insert into public.printing_lost_time(production_date,shift,mc_flat,production_meters,lost_minutes,issue,issues,notes,created_by) values($1,$2,$3,$4,$5,$6,$7,$8,$9) returning id',
+      `insert into public.printing_lost_time(production_date,shift,mc_flat,production_quantity,unit,lost_minutes,issue,issues,notes,created_by) values($1,$2,$3,$4,'Meter',$5,$6,$7,$8,$9) returning id`,
       [
         value.date,
         value.shift,

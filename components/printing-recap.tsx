@@ -16,6 +16,7 @@ export default function PrintingRecap({ username, role }: { username: string; ro
   const [rows, setRows] = useState<PrintingRow[]>([]);
   const [filter, setFilter] = useState<Filter>({ from: '', to: '', machine: '', unit: '' });
   const [message, setMessage] = useState('');
+  const [exporting, setExporting] = useState(false);
   const [deleting, setDeleting] = useState<string | null>(null);
 
   const load = useCallback(async () => {
@@ -30,6 +31,26 @@ export default function PrintingRecap({ username, role }: { username: string; ro
     }
   }, []);
   useEffect(() => { void load(); }, [load]);
+
+  async function exportExcel() {
+    setExporting(true);
+    setMessage('');
+    try {
+      const response = await fetch('/api/printing/export', { cache: 'no-store' });
+      if (!response.ok) {
+        const body = await response.json();
+        throw Error(body.error || 'Gagal mengunduh Excel.');
+      }
+      const url = URL.createObjectURL(await response.blob());
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = 'rekap-produksi-printing.xlsx';
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(url), 60000);
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : 'Gagal mengunduh Excel.');
+    } finally { setExporting(false); }
+  }
 
   async function remove(row: PrintingRow) {
     if (!window.confirm(`Hapus produksi ${row.mc_flat} tanggal ${row.production_date}?`)) return;
@@ -68,7 +89,7 @@ export default function PrintingRecap({ username, role }: { username: string; ro
       <label>MC Flat<select value={filter.machine} onChange={event => setFilter({ ...filter, machine: event.target.value })}><option value="">Semua Mesin</option>{['F1','F2','F3'].map(machine => <option key={machine}>{machine}</option>)}</select></label>
       <label>Satuan<select value={filter.unit} onChange={event => setFilter({ ...filter, unit: event.target.value })}><option value="">Semua Satuan</option><option>Meter</option><option>Kodi</option></select></label>
     </div></section>
-    <section className="panel"><div className="section-head"><h2>Daftar Produksi</h2><div className="row-actions"><button onClick={() => void load()}>Muat Ulang</button><button onClick={() => location.assign('/printing')}>Tambah Data</button></div></div>
+    <section className="panel"><div className="section-head"><h2>Daftar Produksi</h2><div className="row-actions"><button onClick={() => void load()}>Muat Ulang</button><button type="button" title="Unduh seluruh data produksi printing" disabled={exporting} onClick={() => void exportExcel()}>{exporting ? 'Mengunduh…' : 'Unduh Excel'}</button><button onClick={() => location.assign('/printing')}>Tambah Data</button></div></div>
       <div className="table"><table><thead><tr>{['Tanggal','Shift','MC Flat','Jumlah Produksi','Satuan','Downtime (menit)','Kendala','Keterangan','Aksi'].map(header => <th key={header}>{header}</th>)}</tr></thead>
         <tbody>{filtered.map(row => <tr key={row.id}><td>{row.production_date}</td><td>{row.shift}</td><td>{row.mc_flat}</td><td>{fmt(row.production_quantity)}</td><td>{row.unit}</td><td>{fmt(row.lost_minutes)}</td><td>{row.issues.map((entry,index) => <div key={index}>{index+1}. {entry.issue}{entry.lost_minutes === null ? '' : ` — ${entry.lost_minutes} menit`}</div>)}</td><td>{row.notes || '—'}</td><td><div className="row-actions"><a className="link-button" href={`/printing?edit=${encodeURIComponent(row.id)}`}>Edit</a><button className="delete-recipe" type="button" disabled={deleting !== null} onClick={() => void remove(row)}>{deleting === row.id ? 'Menghapus…' : 'Hapus'}</button></div></td></tr>)}</tbody>
         <tfoot><tr><th colSpan={3} scope="row">Total ({fmt(filtered.length)} input)</th><td><strong>{fmt(meters)} meter<br/>{fmt(kodi)} kodi</strong></td><td>Terpisah menurut satuan</td><td><strong>{fmt(minutes)} menit</strong></td><td colSpan={3}></td></tr></tfoot></table>
