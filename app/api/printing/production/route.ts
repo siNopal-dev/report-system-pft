@@ -123,7 +123,7 @@ export async function GET(request: NextRequest) {
         production_quantity::float8 as production_quantity,
         unit,lost_minutes,issue,issues,notes,created_at
        from public.printing_lost_time
-       ${id ? 'where id=$1' : 'order by production_date desc,created_at desc limit 5000'}`,
+        ${id ? 'where id=$1' : 'order by production_date asc,mc_flat asc,shift asc,created_at asc,id asc limit 5000'}`,
       id ? [id] : [],
     );
 
