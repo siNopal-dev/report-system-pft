@@ -5,7 +5,6 @@ import { useState } from 'react';
 export default function LoginForm() {
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
-  const [showPassword, setShowPassword] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
@@ -55,10 +54,10 @@ export default function LoginForm() {
       />
 
       <label htmlFor="password">Password</label>
-      <div className="password-field"><input
+      <input
         id="password"
         name="password"
-        type={showPassword ? 'text' : 'password'}
+        type="password"
         autoComplete="current-password"
         required
         minLength={5}
@@ -66,7 +65,7 @@ export default function LoginForm() {
         value={password}
         onChange={(event) => setPassword(event.target.value)}
         disabled={busy}
-      /><button type="button" className="password-toggle" aria-label={showPassword ? 'Sembunyikan password' : 'Lihat password'} aria-pressed={showPassword} onClick={() => setShowPassword(value => !value)}>{showPassword ? 'Sembunyikan' : 'Lihat'}</button></div>
+      />
 
       {error && (
         <p role="alert" className="warning">

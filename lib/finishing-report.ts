@@ -7,6 +7,8 @@ export const definitions:Definition[] = [
  {id:'stenter',title:'STENTER',unit:'TOTAL PROSES',note:'TOTAL = PENJUMLAHAN SELURUH PROSES PADA MIKWANG 1, MIKWANG 2, DAN YAMUNA. EJAAN REPOSES SESUAI FORMAT SUMBER.',groups:[{name:'MIKWANG 1',cols:['FINISH SRG','PRESET SRG','FINISH KAIN','PRESET KAIN','PENGERING','REPROSES'],type:'input'},{name:'MIKWANG 2',cols:['FINISH SRG','PRESET SRG','FINISH KAIN','PRESET KAIN','DRYER','REPROSES'],type:'input'},{name:'YAMUNA',cols:['FINISH SRG','PRESET SRG','FINISH KAIN','PRESET KAIN','PENGERING','REPOSES'],type:'input'}]}
 ];
 export const fieldKey=(group:string,index:number,col:string)=>`${group}__${index}__${col}`;
+export const reportShifts=['Shift 1','Shift 2','Shift 3'];
+export const shiftLabel=(shift:string)=>shift||'Tanpa Shift';
 export const inputKeys=(def:Definition)=>def.groups.filter(g=>g.type==='input').flatMap(g=>g.cols.map((c,i)=>fieldKey(g.name,i,c)));
 export function calculate(def:Definition,record:Record<string,number>){
  const calculated:Record<string,number>={};

@@ -848,3 +848,6 @@ select {
 .recipe-recap th:first-child,.recipe-recap td:first-child{min-width:150px}
 .recipe-recap tfoot{background:#e8efff;font-weight:700}
 @media(max-width:600px){.recipe-stats{grid-template-columns:1fr}}
+
+.fin-report-field select{width:100%;border:1px solid var(--border);border-radius:8px;padding:10px;color:var(--ink);background:white}
+.fin-report-shift{font-weight:700;color:var(--navy);white-space:nowrap}
