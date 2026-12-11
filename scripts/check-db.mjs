@@ -1,19 +1,21 @@
-import { database, reportError } from './db.mjs';
+
+import { database } from './db.mjs';
 
 try {
   process.loadEnvFile('.env.local');
-} catch (error) {
-  if (error.code !== 'ENOENT') throw error;
-}
 
-const db = database();
+  const db = database();
 
-try {
   await db.connect();
-  await db.query('select id from public.ppc_users limit 0');
-  console.log('Koneksi database PPC berhasil. Tabel pengguna siap.');
-} catch (error) {
-  reportError(error);
-} finally {
+
+  const result = await db.query('SELECT NOW() AS waktu');
+
+  console.log('KONEKSI DATABASE BERHASIL!');
+  console.log('Waktu database:', result.rows[0].waktu);
+
   await db.end();
+} catch (error) {
+  console.error('KONEKSI DATABASE GAGAL!');
+  console.error('Penyebab:', error.message);
+  process.exitCode = 1;
 }

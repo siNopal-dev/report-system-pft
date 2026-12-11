@@ -34,8 +34,6 @@ export function database() {
 
 export function reportError(error) {
   console.error('Operasi gagal. Kode:', error.code || error.name || 'UNKNOWN');
-  console.error(
-    'Periksa konfigurasi/sertifikat dan log database privat. Kredensial tidak dicetak.',
-  );
+  console.error('Detail:', error.message);
   process.exitCode = 1;
 }

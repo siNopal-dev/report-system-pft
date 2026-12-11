@@ -14,8 +14,13 @@ export function finishingWhere(params: URLSearchParams, user: {access_role:strin
        (unit && !finishingUnits.includes(unit))) return null;
   const parts = ['section = any($1::text[])'];
   const values: unknown[] = [allowedSections(user)];
-  for (const [value, column, cast] of [[from,'production_date >=','date'],[to,'production_date <=','date'],[section,'section =','text'],[machine,'machine =','text'],[shift,'shift =','text'],[unit,'unit =','text']]) {
+  for (const [value, column, cast] of [[from,'production_date >=','date'],[to,'production_date <=','date'],[section,'section =','text'],[machine,'machine =','text'],[shift,'shift =','text']]) {
     if (value) { values.push(value); parts.push(`${column} $${values.length}::${cast}`); }
+  }
+  if (unit) {
+    values.push(unit);
+    const n = values.length;
+    parts.push(`(unit = $${n}::text or unit_2 = $${n}::text or unit_3 = $${n}::text)`);
   }
   return { sql: parts.join(' and '), values };
 }

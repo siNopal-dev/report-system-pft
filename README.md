@@ -7,6 +7,10 @@
 - `/printing/recap` — rekap produksi printing (akun all dan printing).
 - `/finishing` — input produksi finishing (akun all, finishing, atau akun process dengan bagian finishing sesuai tahap).
 - `/finishing/recap` — rekap finishing: filter tanggal, bagian, mesin, shift, satuan; total produksi per satuan untuk seluruh hasil filter; edit/hapus; ekspor Excel sesuai filter untuk semua hasil, termasuk yang tidak terlihat pada halaman tabel saat ini.
+- `/finishing/report` — laporan produksi finishing harian per bagian dan shift (akun finishing dan all).
+
+## Laporan produksi finishing
+Setiap entri laporan disimpan per tanggal, bagian, dan shift (Shift 1–3). Data lama yang belum memiliki shift ditampilkan sebagai "Tanpa Shift" dan tidak diubah otomatis. Sebelum deploy, jalankan `supabase/finishing_report_shift.sql` satu kali pada database yang sudah memiliki tabel `finishing_daily_report`.
 
 Halaman dan API modul dashboard PPC lama telah dihapus dari aplikasi. Data lama pada tabel `ppc_module_records` tidak dihapus.
 
@@ -30,3 +34,11 @@ Koneksi database melalui server dengan query berparameter. Sesi disimpan pada `p
 
 ## Printing
 Menu menggunakan nama Input Produksi Printing dan Rekap Produksi Printing. Jumlah produksi memilih Meter atau Kodi, sehingga total rekap dipisah sesuai satuannya. Downtime (menit) opsional; kendala dapat dipilih Tidak Ada. Catatan Printing lama tetap disimpan di tabel `printing_lost_time`, dan kolom `production_meters` lama tetap dipertahankan untuk kompatibilitas sementara.
+
+
+## Update input produksi Finishing: tiga kolom jumlah
+
+Setelah memperbarui kode, jalankan SQL `supabase/finishing_three_production_columns.sql`
+satu kali pada SQL Editor Supabase yang terhubung ke database Report System.
+Migrasi ini hanya menambahkan kolom jumlah produksi kedua dan ketiga beserta satuannya;
+data lama tidak dihapus. Sesudah migrasi berhasil, deploy ulang aplikasi.
