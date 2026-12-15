@@ -171,6 +171,14 @@ export default function FinishingRecap({
     }));
   }
 
+  const isFilterActive = Object.values(filter).some(Boolean);
+
+  function resetFilter() {
+    setFilter({ ...empty });
+    setPage(1);
+    setMessage('');
+  }
+
   const count = total;
 
   // Total tetap dipisahkan berdasarkan satuan.
@@ -347,6 +355,16 @@ export default function FinishingRecap({
               ))}
             </select>
           </label>
+        </div>
+
+        <div className="row-actions" style={{ marginTop: 16 }}>
+          <button
+            type="button"
+            onClick={resetFilter}
+            disabled={!isFilterActive}
+          >
+            Reset Filter
+          </button>
         </div>
       </section>
 
