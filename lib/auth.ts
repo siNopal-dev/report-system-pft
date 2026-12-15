@@ -22,7 +22,7 @@ export async function currentUser() {
   if (!token || !/^[a-f0-9]{64}$/.test(token)) return null;
 
   const { rows } = await database().query(
-    'select u.id,u.username,u.access_role,u.process_stage from public.ppc_sessions s join public.ppc_users u on u.id=s.user_id where s.token_hash=$1 and s.expires_at>now() and u.is_active=true',
+    'select u.id,u.full_name,u.username,u.role,u.access_group,u.access_role,u.process_stage from public.ppc_sessions s join public.ppc_users u on u.id=s.user_id where s.token_hash=$1 and s.expires_at>now() and u.is_active=true',
     [digest(token)],
   );
 

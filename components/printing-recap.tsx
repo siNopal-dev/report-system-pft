@@ -13,7 +13,7 @@ type Filter = { from: string; to: string; machine: string; unit: string };
 const emptyFilter: Filter = { from: '', to: '', machine: '', unit: '' };
 const fmt = (value: number) => Number(value).toLocaleString('id-ID', { maximumFractionDigits: 3 });
 
-export default function PrintingRecap({ username, role }: { username: string; role: string }) {
+export default function PrintingRecap({ username, role, isAdmin, fullName }: { username: string; role: string; isAdmin?: boolean; fullName?: string }) {
   const [rows, setRows] = useState<PrintingRow[]>([]);
   const [filter, setFilter] = useState<Filter>(emptyFilter);
   const [message, setMessage] = useState('');
@@ -87,7 +87,7 @@ export default function PrintingRecap({ username, role }: { username: string; ro
     ['Total Kodi', `${fmt(kodi)} kodi`], ['Total Downtime', `${fmt(minutes)} menit`],
   ];
 
-  return <AppShell username={username} role={role}>
+  return <AppShell username={username} role={role} isAdmin={isAdmin} fullName={fullName}>
     <div className="page-heading"><small>PRINTING · PRODUKSI</small><h1>Rekap Produksi Printing</h1><p>Lihat produksi dan downtime berdasarkan tanggal, mesin, serta satuan.</p></div>
     <div className="dash-metrics">{metrics.map(([label,value]) => <div className="grand" key={label}><span>{label}</span><strong>{value}</strong></div>)}</div>
     <section className="panel"><h2>Filter Rekap</h2><div className="grid">

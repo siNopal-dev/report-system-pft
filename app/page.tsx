@@ -10,9 +10,9 @@ type PageProps = {
 
 export default async function Page({ searchParams }: PageProps) {
   const user = await requireUser();
-  if (user.access_role !== 'all') redirect(user.access_role === 'printing' ? '/printing' : '/finishing');
+  if (user.access_group !== 'all' && user.access_group !== 'resep') redirect(user.access_group === 'printing' ? '/printing' : '/finishing');
 
   const { edit } = await searchParams;
 
-  return <RecipeScan username={user.username} role={user.access_role} editId={edit || null} />;
+  return <RecipeScan username={user.username} role={user.access_group} isAdmin={user.role === 'admin'} fullName={user.full_name} editId={edit || null} />;
 }

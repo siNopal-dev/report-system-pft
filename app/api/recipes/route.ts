@@ -46,7 +46,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    if (user.access_role !== 'all') {
+    if (user.access_group !== 'all' && user.access_group !== 'resep') {
       return NextResponse.json({ error: 'Akses ditolak.' }, { status: 403 });
     }
 
@@ -129,7 +129,7 @@ export async function GET(request: NextRequest) {
       );
     }
 
-    if (user.access_role !== 'all') {
+    if (user.access_group !== 'all' && user.access_group !== 'resep') {
       return NextResponse.json({ error: 'Akses ditolak.' }, { status: 403 });
     }
 

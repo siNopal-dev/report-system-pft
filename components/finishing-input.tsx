@@ -50,10 +50,14 @@ export default function FinishingInput({
   username,
   role,
   sections,
+  isAdmin,
+  fullName,
 }: {
   username: string;
   role: string;
   sections: FinishingSection[];
+  isAdmin?: boolean;
+  fullName?: string;
 }) {
   const edit = useSearchParams().get('edit');
   const [form, setForm] = useState<Form>(() => initial(sections[0]));
@@ -235,7 +239,7 @@ export default function FinishingInput({
   }
 
   return (
-    <AppShell username={username} role={role}>
+    <AppShell username={username} role={role} isAdmin={isAdmin} fullName={fullName}>
       <div className="page-heading">
         <small>FINISHING · PRODUKSI</small>
         <h1>{edit ? 'Edit Produksi Finishing' : 'Input Produksi Finishing'}</h1>

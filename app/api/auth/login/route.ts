@@ -70,7 +70,7 @@ export async function POST(request: NextRequest) {
     }
 
     const { rows: users } = await db.query(
-      'select id,password_hash,is_active,access_role from public.ppc_users where username=$1',
+      'select id,password_hash,is_active,access_group from public.ppc_users where username=$1',
       [username],
     );
 
@@ -103,11 +103,11 @@ export async function POST(request: NextRequest) {
       {
         ok: true,
         home:
-          user.access_role === 'all'
-            ? 'scan'
-            : user.access_role === 'printing'
-              ? 'printing'
-              : 'finishing',
+          user.access_group === 'printing'
+            ? 'printing'
+            : user.access_group === 'finishing'
+              ? 'finishing'
+              : 'scan',
       },
       { headers: { 'Cache-Control': 'no-store' } },
     );

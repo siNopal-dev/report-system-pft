@@ -104,10 +104,14 @@ export default function FinishingRecap({
   username,
   role,
   sections,
+  isAdmin,
+  fullName,
 }: {
   username: string;
   role: string;
   sections: FinishingSection[];
+  isAdmin?: boolean;
+  fullName?: string;
 }) {
   const [filter, setFilter] = useState<Filter>(empty);
   const [rows, setRows] = useState<FinishingData[]>([]);
@@ -265,7 +269,7 @@ export default function FinishingRecap({
   }
 
   return (
-    <AppShell username={username} role={role}>
+    <AppShell username={username} role={role} isAdmin={isAdmin} fullName={fullName}>
       <div className="page-heading">
         <small>FINISHING · REKAP</small>
         <h1>Rekap Produksi Finishing</h1>

@@ -56,9 +56,11 @@ const initialForm = (): LostTimeForm => ({
 type PrintingInputProps = {
   username: string;
   role: string;
+  isAdmin?: boolean;
+  fullName?: string;
 };
 
-export default function PrintingInput({ username, role }: PrintingInputProps) {
+export default function PrintingInput({ username, role, isAdmin, fullName }: PrintingInputProps) {
   const editId = useSearchParams().get('edit');
   const [form, setForm] = useState<LostTimeForm>(initialForm);
   const [loading, setLoading] = useState(!!editId);
@@ -156,7 +158,7 @@ export default function PrintingInput({ username, role }: PrintingInputProps) {
   }
 
   return (
-    <AppShell username={username} role={role}>
+    <AppShell username={username} role={role} isAdmin={isAdmin} fullName={fullName}>
       <div className="page-heading">
         <small>PRINTING · PRODUKSI</small>
         <h1>{editId ? 'Edit Produksi Printing' : 'Input Produksi Printing'}</h1>

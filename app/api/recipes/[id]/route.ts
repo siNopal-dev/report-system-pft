@@ -27,7 +27,7 @@ export async function PUT(request: NextRequest, { params }: Context) {
     );
   }
 
-  if (user.access_role !== 'all') {
+  if (user.access_group !== 'all' && user.access_group !== 'resep') {
     return NextResponse.json({ error: 'Akses ditolak.' }, { status: 403 });
   }
 
@@ -115,7 +115,7 @@ export async function DELETE(request: NextRequest, { params }: Context) {
     );
   }
 
-  if (user.access_role !== 'all') {
+  if (user.access_group !== 'all' && user.access_group !== 'resep') {
     return NextResponse.json({ error: 'Akses ditolak.' }, { status: 403 });
   }
 

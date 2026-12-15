@@ -17,6 +17,8 @@ type RecipeScanProps = {
   username: string;
   role: string;
   editId: string | null;
+  isAdmin?: boolean;
+  fullName?: string;
 };
 
 const machines = ['AIR JET LOOM', 'SHUTTLE', 'RAPPIER DOBBY', 'RAPPIER JAQ', 'RAPPIER CAM', 'RAPPIER BMT', 'RAPPIER DBM', 'Rappier Double Beam'];
@@ -24,7 +26,7 @@ const localDate = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jakar
 
 const fieldOrder = ['X', 'Y', 'lebar', 'tinggi'];
 
-export default function RecipeScan({ username, role, editId }: RecipeScanProps) {
+export default function RecipeScan({ username, role, editId, isAdmin, fullName }: RecipeScanProps) {
   const [data, setData] = useState<Recipe>(() => ({ ...blank(), identity: { ...blank().identity, tanggal: localDate() } }));
   const [file, setFile] = useState<File | null>(null);
   const [prepared, setPrepared] = useState<HTMLCanvasElement | null>(null);
@@ -175,7 +177,7 @@ export default function RecipeScan({ username, role, editId }: RecipeScanProps) 
   }
 
   return (
-    <AppShell username={username} role={role}>
+    <AppShell username={username} role={role} isAdmin={isAdmin} fullName={fullName}>
       <div className="page-heading">
         <small>PRODUCTION PLANNING & CONTROL</small>
         <h1>{editId ? 'Edit Resep FA' : 'Scan & Pembacaan Resep FA'}</h1>

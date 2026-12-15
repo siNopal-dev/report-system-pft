@@ -15,9 +15,11 @@ type RecordItem = {
 type RecipeArchiveProps = {
   username: string;
   role: string;
+  isAdmin?: boolean;
+  fullName?: string;
 };
 
-export default function RecipeArchive({ username, role }: RecipeArchiveProps) {
+export default function RecipeArchive({ username, role, isAdmin, fullName }: RecipeArchiveProps) {
   const [history, setHistory] = useState<RecordItem[]>([]);
   const [allHistory, setAllHistory] = useState<RecordItem[]>([]);
   const [month, setMonth] = useState(() => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jakarta', year: 'numeric', month: '2-digit' }).format(new Date()));
@@ -122,7 +124,7 @@ export default function RecipeArchive({ username, role }: RecipeArchiveProps) {
   const months = [...new Set([month, ...allHistory.map((record) => dateOf(record).slice(0, 7))])].filter((value) => /^\d{4}-\d{2}$/.test(value)).sort().reverse();
 
   return (
-    <AppShell username={username} role={role}>
+    <AppShell username={username} role={role} isAdmin={isAdmin} fullName={fullName}>
       <div className="page-heading">
         <small>PRODUCTION PLANNING & CONTROL</small>
         <h1>Arsip Resep FA</h1>

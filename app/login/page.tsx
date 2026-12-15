@@ -1,5 +1,6 @@
 import { redirect } from 'next/navigation';
 import { currentUser } from '../../lib/auth';
+import { homePathForUser } from '../../lib/page-auth';
 import LoginForm from '../../components/login-form';
 
 export const dynamic = 'force-dynamic';
@@ -13,13 +14,7 @@ export default async function Login() {
   } catch {}
 
   if (user) {
-    redirect(
-      user.access_role === 'all'
-        ? '/'
-        : user.access_role === 'printing'
-          ? '/printing'
-          : '/finishing',
-    );
+    redirect(homePathForUser(user));
   }
 
   return (
