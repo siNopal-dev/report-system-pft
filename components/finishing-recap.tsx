@@ -25,7 +25,6 @@ type Summary = {
   section: FinishingSection;
   unit: string;
   description?: string;
-  entries: number;
   total: number;
 };
 
@@ -117,6 +116,7 @@ export default function FinishingRecap({
   const [rows, setRows] = useState<FinishingData[]>([]);
   const [summary, setSummary] = useState<Summary[]>([]);
   const [total, setTotal] = useState(0);
+  const [sectionCounts, setSectionCounts] = useState<Record<string, number>>({});
   const [totalDowntime, setTotalDowntime] = useState(0);
   const [page, setPage] = useState(1);
   const [message, setMessage] = useState('');
@@ -150,6 +150,7 @@ export default function FinishingRecap({
       setRows(body.data);
       setSummary(body.summary);
       setTotal(body.total);
+      setSectionCounts(body.sectionCounts || {});
       setTotalDowntime(body.totalDowntime);
       setMessage('');
     } catch (error) {
@@ -195,6 +196,9 @@ export default function FinishingRecap({
           row.unit === unit
       )
       .reduce((sum, row) => sum + Number(row.total), 0);
+
+  const sectionInputCount = (section: string) =>
+    Number(sectionCounts[section] || 0);
 
   const totals = finishingUnits.map(
     (unit) => `${fmt(amount('', unit))} ${unit.toLowerCase()}`
@@ -415,14 +419,7 @@ export default function FinishingRecap({
                   ))}
 
                   <td>
-                    {fmt(
-                      summary
-                        .filter((r) => r.section === section)
-                        .reduce(
-                          (sum, r) => sum + r.entries,
-                          0
-                        )
-                    )}
+                    {fmt(sectionInputCount(section))}
                   </td>
                 </tr>
               ))}

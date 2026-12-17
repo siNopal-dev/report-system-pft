@@ -109,22 +109,34 @@ export async function GET(request: NextRequest) {
       [...where.values, (page - 1) * 100]
     );
 
-    // Ringkasan dipisahkan berdasarkan bagian, satuan, dan keterangan.
+    // Ringkasan produksi menggunakan filter yang sama dengan daftar produksi.
+    // JSON produksi baru dipakai jika berisi data; selain itu gunakan tiga kolom lama.
+    // Filter satuan diterapkan juga ke setiap rincian agar KPI tidak menampilkan
+    // satuan lain dari formulir yang kebetulan memiliki satuan terpilih.
+    const selectedUnit = request.nextUrl.searchParams.get('unit') || null;
+    const summaryUnitParam = where.values.length + 1;
+
     const summary = await database().query(
       `SELECT
          p.section,
          q.item->>'unit' AS unit,
          COALESCE(q.item->>'description', '') AS description,
-         COUNT(DISTINCT p.id)::int AS entries,
          COALESCE(
-           SUM((q.item->>'quantity')::numeric),
+           SUM(NULLIF(q.item->>'quantity', '')::numeric),
            0
          )::float8 AS total
        FROM public.finishing_production p
        CROSS JOIN LATERAL jsonb_array_elements(
-         COALESCE(
-           p.production_quantities,
-           jsonb_build_array(
+         CASE
+           WHEN jsonb_array_length(
+             CASE
+               WHEN jsonb_typeof(p.production_quantities) = 'array'
+               THEN p.production_quantities
+               ELSE '[]'::jsonb
+             END
+           ) > 0
+           THEN p.production_quantities
+           ELSE jsonb_build_array(
              jsonb_build_object(
                'quantity', p.production_quantity,
                'unit', p.unit,
@@ -141,9 +153,10 @@ export async function GET(request: NextRequest) {
                'description', ''
              )
            )
-         )
+         END
        ) AS q(item)
-       WHERE p.section = ANY($1::text[])
+       WHERE ${where.sql}
+         AND ($${summaryUnitParam}::text IS NULL OR q.item->>'unit' = $${summaryUnitParam}::text)
        GROUP BY
          p.section,
          q.item->>'unit',
@@ -152,9 +165,11 @@ export async function GET(request: NextRequest) {
          p.section,
          q.item->>'unit',
          COALESCE(q.item->>'description', '')`,
-      [allowedSections(user)]
+      [...where.values, selectedUnit]
     );
 
+    // Jumlah input dihitung dari jumlah formulir unik per bagian,
+    // bukan dari jumlah kelompok satuan/keterangan pada rincian JSON.
     const count = await database().query(
       `SELECT
          COUNT(*)::int AS total,
@@ -171,7 +186,19 @@ export async function GET(request: NextRequest) {
              )
            ),
            0
-         )::float8 AS total_downtime
+         )::float8 AS total_downtime,
+         COALESCE(
+           (
+             SELECT jsonb_object_agg(section, entries)
+             FROM (
+               SELECT section, COUNT(*)::int AS entries
+               FROM public.finishing_production
+               WHERE ${where.sql}
+               GROUP BY section
+             ) AS section_totals
+           ),
+           '{}'::jsonb
+         ) AS section_counts
        FROM public.finishing_production
        WHERE ${where.sql}`,
       where.values
@@ -183,6 +210,7 @@ export async function GET(request: NextRequest) {
         summary: summary.rows,
         total: count.rows[0].total,
         totalDowntime: count.rows[0].total_downtime,
+        sectionCounts: count.rows[0].section_counts || {},
         page,
       },
       {

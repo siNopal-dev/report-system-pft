@@ -20,7 +20,22 @@ export function finishingWhere(params: URLSearchParams, user: {access_role:strin
   if (unit) {
     values.push(unit);
     const n = values.length;
-    parts.push(`(unit = $${n}::text or unit_2 = $${n}::text or unit_3 = $${n}::text)`);
+    parts.push(`(
+      unit = $${n}::text
+      or unit_2 = $${n}::text
+      or unit_3 = $${n}::text
+      or exists (
+        select 1
+        from jsonb_array_elements(
+          case
+            when jsonb_typeof(production_quantities) = 'array'
+            then production_quantities
+            else '[]'::jsonb
+          end
+        ) as quantity_row(item)
+        where quantity_row.item->>'unit' = $${n}::text
+      )
+    )`);
   }
   return { sql: parts.join(' and '), values };
 }
