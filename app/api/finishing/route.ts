@@ -20,33 +20,30 @@ const uuid = (value: unknown) =>
   /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value);
 
 const columns = `
-  id,
-  production_date::text,
-  section,
-  machine,
-  shift,
-  production_quantity::float8,
-  unit,
-  production_quantity_2::float8,
-  unit_2,
-  production_quantity_3::float8,
-  unit_3,
-  production_quantities,
-  machine_speed::float8,
-  issue,
-  issues,
-  notes,
-  created_at
+  p.id,
+  p.production_date::text,
+  p.section,
+  p.machine,
+  p.shift,
+  p.production_quantity::float8,
+  p.unit,
+  p.production_quantity_2::float8,
+  p.unit_2,
+  p.production_quantity_3::float8,
+  p.unit_3,
+  p.kode_produksi,
+  p.machine_speed::float8,
+  p.issue,
+  p.issues,
+  p.notes,
+  p.production_quantities,
+  p.created_at
 `;
-
-function logError(label: string, error: unknown) {
-  console.error(label, error);
-}
 
 async function bodyOf(request: NextRequest) {
   const text = await request.text();
 
-  if (text.length > 12000) return null;
+  if (text.length > 1024 * 1024) return null;
 
   try {
     return JSON.parse(text);
@@ -67,16 +64,18 @@ export async function GET(request: NextRequest) {
     if (id) {
       if (!uuid(id)) return fail('ID tidak valid.', 400);
 
-      const result = await database().query(
-        `SELECT ${columns}
-         FROM public.finishing_production
-         WHERE id = $1
-         AND section = ANY($2::text[])`,
+      const { rows } = await database().query(
+        `
+        select ${columns}
+        from public.finishing_production p
+        where p.id = $1
+          and p.section = any($2::text[])
+        `,
         [id, allowedSections(user)]
       );
 
-      return result.rows.length
-        ? NextResponse.json({ data: result.rows[0] })
+      return rows.length
+        ? NextResponse.json({ data: rows[0] })
         : fail('Data tidak ditemukan.', 404);
     }
 
@@ -99,118 +98,131 @@ export async function GET(request: NextRequest) {
       return fail('Halaman tidak valid.', 400);
     }
 
-    const result = await database().query(
-      `SELECT ${columns}
-       FROM public.finishing_production
-       WHERE ${where.sql}
-       ORDER BY production_date DESC, created_at DESC, id DESC
-       LIMIT 100
-       OFFSET $${where.values.length + 1}`,
+    // DATA LAPORAN
+    const { rows } = await database().query(
+      `
+      select ${columns}
+      from public.finishing_production p
+      where ${where.sql}
+      order by
+        p.production_date desc,
+        p.created_at desc,
+        p.id desc
+      limit 100
+      offset $${where.values.length + 1}
+      `,
       [...where.values, (page - 1) * 100]
     );
 
-    // Ringkasan produksi menggunakan filter yang sama dengan daftar produksi.
-    // JSON produksi baru dipakai jika berisi data; selain itu gunakan tiga kolom lama.
-    // Filter satuan diterapkan juga ke setiap rincian agar KPI tidak menampilkan
-    // satuan lain dari formulir yang kebetulan memiliki satuan terpilih.
-    const selectedUnit = request.nextUrl.searchParams.get('unit') || null;
-    const summaryUnitParam = where.values.length + 1;
+    // RINGKASAN PRODUKSI PER BAGIAN DAN SATUAN
+    const summaryValues: unknown[] = [...where.values];
+    let summaryGroupFilter = '';
+
+    const selectedUnit =
+      request.nextUrl.searchParams.get('unit') || '';
+
+    if (selectedUnit) {
+      summaryValues.push(selectedUnit);
+      summaryGroupFilter = `
+        and q.item ->> 'unit' = $${summaryValues.length}
+      `;
+    }
 
     const summary = await database().query(
-      `SELECT
-         p.section,
-         q.item->>'unit' AS unit,
-         COALESCE(q.item->>'description', '') AS description,
-         COALESCE(
-           SUM(NULLIF(q.item->>'quantity', '')::numeric),
-           0
-         )::float8 AS total
-       FROM public.finishing_production p
-       CROSS JOIN LATERAL jsonb_array_elements(
-         CASE
-           WHEN jsonb_array_length(
-             CASE
-               WHEN jsonb_typeof(p.production_quantities) = 'array'
-               THEN p.production_quantities
-               ELSE '[]'::jsonb
-             END
-           ) > 0
-           THEN p.production_quantities
-           ELSE jsonb_build_array(
-             jsonb_build_object(
-               'quantity', p.production_quantity,
-               'unit', p.unit,
-               'description', ''
-             ),
-             jsonb_build_object(
-               'quantity', p.production_quantity_2,
-               'unit', p.unit_2,
-               'description', ''
-             ),
-             jsonb_build_object(
-               'quantity', p.production_quantity_3,
-               'unit', p.unit_3,
-               'description', ''
-             )
-           )
-         END
-       ) AS q(item)
-       WHERE ${where.sql}
-         AND ($${summaryUnitParam}::text IS NULL OR q.item->>'unit' = $${summaryUnitParam}::text)
-       GROUP BY
-         p.section,
-         q.item->>'unit',
-         COALESCE(q.item->>'description', '')
-       ORDER BY
-         p.section,
-         q.item->>'unit',
-         COALESCE(q.item->>'description', '')`,
-      [...where.values, selectedUnit]
+      `
+      select
+        p.section,
+        q.item ->> 'unit' as unit,
+        count(*)::int as entries,
+        coalesce(
+          sum(
+            coalesce(
+              (q.item ->> 'quantity')::numeric,
+              0
+            )
+          ),
+          0
+        )::float8 as total
+      from public.finishing_production p
+      cross join lateral jsonb_array_elements(
+        case
+          when jsonb_array_length(
+            coalesce(p.production_quantities, '[]'::jsonb)
+          ) > 0
+          then p.production_quantities
+          else jsonb_build_array(
+            jsonb_build_object(
+              'quantity', p.production_quantity,
+              'unit', p.unit,
+              'kode_produksi', p.kode_produksi,
+              'konstruksi', '',
+              'notes', p.notes
+            ),
+            jsonb_build_object(
+              'quantity', p.production_quantity_2,
+              'unit', p.unit_2,
+              'kode_produksi', '',
+              'konstruksi', '',
+              'notes', ''
+            ),
+            jsonb_build_object(
+              'quantity', p.production_quantity_3,
+              'unit', p.unit_3,
+              'kode_produksi', '',
+              'konstruksi', '',
+              'notes', ''
+            )
+          )
+        end
+      ) as q(item)
+      where ${where.sql}
+      ${summaryGroupFilter}
+      group by
+        p.section,
+        q.item ->> 'unit'
+      order by
+        p.section,
+        q.item ->> 'unit'
+      `,
+      summaryValues
     );
 
-    // Jumlah input dihitung dari jumlah formulir unik per bagian,
-    // bukan dari jumlah kelompok satuan/keterangan pada rincian JSON.
+    // JUMLAH LAPORAN DAN TOTAL DOWNTIME
     const count = await database().query(
-      `SELECT
-         COUNT(*)::int AS total,
-         COALESCE(
-           SUM(
-             COALESCE(
-               (
-                 SELECT SUM((issue_row->>'lost_minutes')::numeric)
-                 FROM jsonb_array_elements(
-                   COALESCE(issues, '[]'::jsonb)
-                 ) AS issue_row
-               ),
-               0
-             )
-           ),
-           0
-         )::float8 AS total_downtime,
-         COALESCE(
-           (
-             SELECT jsonb_object_agg(section, entries)
-             FROM (
-               SELECT section, COUNT(*)::int AS entries
-               FROM public.finishing_production
-               WHERE ${where.sql}
-               GROUP BY section
-             ) AS section_totals
-           ),
-           '{}'::jsonb
-         ) AS section_counts
-       FROM public.finishing_production
-       WHERE ${where.sql}`,
+      `
+      select
+        count(*)::int as total,
+        coalesce(
+          sum(
+            coalesce(
+              (
+                select sum(
+                  coalesce(
+                    (issue_row.item ->> 'lost_minutes')::numeric,
+                    0
+                  )
+                )
+                from jsonb_array_elements(
+                  coalesce(p.issues, '[]'::jsonb)
+                ) as issue_row(item)
+              ),
+              0
+            )
+          ),
+          0
+        )::float8 as total_downtime
+      from public.finishing_production p
+      where ${where.sql}
+      `,
       where.values
     );
 
     return NextResponse.json(
       {
-        data: result.rows,
+        data: rows,
         summary: summary.rows,
         total: count.rows[0].total,
         totalDowntime: count.rows[0].total_downtime,
-        sectionCounts: count.rows[0].section_counts || {},
         page,
       },
       {
@@ -220,7 +232,7 @@ export async function GET(request: NextRequest) {
       }
     );
   } catch (error) {
-    logError('ERROR GET FINISHING:', error);
+    console.error('Finishing GET error:', error);
     return fail('Gagal memuat data finishing.', 500);
   }
 }
@@ -234,7 +246,9 @@ export async function POST(request: NextRequest) {
     const user = await currentUser();
 
     if (!user) return fail('Silakan login.', 401);
-    if (!finishingAllowed(user)) return fail('Akses ditolak.', 403);
+    if (!finishingAllowed(user)) {
+      return fail('Akses ditolak.', 403);
+    }
 
     const data = validateFinishing(await bodyOf(request));
 
@@ -246,11 +260,17 @@ export async function POST(request: NextRequest) {
     }
 
     if (!allowedSections(user).includes(data.section)) {
-      return fail('Bagian ini terkunci untuk akun Anda.', 403);
+      return fail(
+        'Bagian ini terkunci untuk akun Anda.',
+        403
+      );
     }
 
-    const result = await database().query(
-      `INSERT INTO public.finishing_production (
+    const first = data.production_quantities[0];
+
+    const { rows } = await database().query(
+      `
+      insert into public.finishing_production (
         production_date,
         section,
         machine,
@@ -261,45 +281,47 @@ export async function POST(request: NextRequest) {
         unit_2,
         production_quantity_3,
         unit_3,
-        production_quantities,
+        kode_produksi,
         machine_speed,
         issue,
         issues,
         notes,
+        production_quantities,
         created_by
       )
-      VALUES (
+      values (
         $1, $2, $3, $4, $5, $6, $7, $8,
-        $9, $10, $11::jsonb, $12, $13, $14::jsonb,
-        $15, $16
+        $9, $10, $11, $12, $13, $14::jsonb, $15, $16::jsonb, $17
       )
-      RETURNING id`,
+      returning id
+      `,
       [
         data.production_date,
         data.section,
         data.machine,
         data.shift,
-        data.production_quantity,
-        data.unit,
+        first.quantity,
+        first.unit,
         data.production_quantity_2,
         data.unit_2,
         data.production_quantity_3,
         data.unit_3,
-        JSON.stringify(data.production_quantities),
+        first.kode_produksi,
         data.machine_speed,
         data.issue,
         JSON.stringify(data.issues),
         data.notes,
+        JSON.stringify(data.production_quantities),
         user.id,
       ]
     );
 
     return NextResponse.json(
-      { id: result.rows[0].id },
+      { id: rows[0].id },
       { status: 201 }
     );
   } catch (error) {
-    logError('ERROR POST FINISHING:', error);
+    console.error('Finishing POST error:', error);
     return fail('Gagal menyimpan data finishing.', 500);
   }
 }
@@ -313,7 +335,9 @@ export async function PUT(request: NextRequest) {
     const user = await currentUser();
 
     if (!user) return fail('Silakan login.', 401);
-    if (!finishingAllowed(user)) return fail('Akses ditolak.', 403);
+    if (!finishingAllowed(user)) {
+      return fail('Akses ditolak.', 403);
+    }
 
     const raw = await bodyOf(request);
 
@@ -323,60 +347,71 @@ export async function PUT(request: NextRequest) {
 
     const data = validateFinishing(raw?.data);
 
-    if (!data) return fail('Data tidak valid.', 400);
-
-    if (!allowedSections(user).includes(data.section)) {
-      return fail('Bagian ini terkunci untuk akun Anda.', 403);
+    if (!data) {
+      return fail('Data tidak valid.', 400);
     }
 
-    const result = await database().query(
-      `UPDATE public.finishing_production
-       SET
-         production_date = $1,
-         section = $2,
-         machine = $3,
-         shift = $4,
-         production_quantity = $5,
-         unit = $6,
-         production_quantity_2 = $7,
-         unit_2 = $8,
-         production_quantity_3 = $9,
-         unit_3 = $10,
-         production_quantities = $11::jsonb,
-         machine_speed = $12,
-         issue = $13,
-         issues = $14::jsonb,
-         notes = $15,
-         updated_at = NOW()
-       WHERE id = $16
-       AND section = ANY($17::text[])
-       RETURNING id`,
+    if (!allowedSections(user).includes(data.section)) {
+      return fail(
+        'Bagian ini terkunci untuk akun Anda.',
+        403
+      );
+    }
+
+    const first = data.production_quantities[0];
+
+    const { rows } = await database().query(
+      `
+      update public.finishing_production
+      set
+        production_date = $1,
+        section = $2,
+        machine = $3,
+        shift = $4,
+        production_quantity = $5,
+        unit = $6,
+        production_quantity_2 = $7,
+        unit_2 = $8,
+        production_quantity_3 = $9,
+        unit_3 = $10,
+        kode_produksi = $11,
+        machine_speed = $12,
+        issue = $13,
+        issues = $14::jsonb,
+        notes = $15,
+        production_quantities = $16::jsonb,
+        updated_at = now()
+      where id = $17
+        and section = any($18::text[])
+      returning id
+      `,
       [
         data.production_date,
         data.section,
         data.machine,
         data.shift,
-        data.production_quantity,
-        data.unit,
+        first.quantity,
+        first.unit,
         data.production_quantity_2,
         data.unit_2,
         data.production_quantity_3,
         data.unit_3,
-        JSON.stringify(data.production_quantities),
+        first.kode_produksi,
         data.machine_speed,
         data.issue,
         JSON.stringify(data.issues),
         data.notes,
+        JSON.stringify(data.production_quantities),
         raw.id,
         allowedSections(user),
       ]
     );
 
-    return result.rows.length
-      ? NextResponse.json({ id: result.rows[0].id })
+    return rows.length
+      ? NextResponse.json({ id: rows[0].id })
       : fail('Data tidak ditemukan.', 404);
   } catch (error) {
-    logError('ERROR PUT FINISHING:', error);
+    console.error('Finishing PUT error:', error);
     return fail('Gagal memperbarui data finishing.', 500);
   }
 }
@@ -390,24 +425,30 @@ export async function DELETE(request: NextRequest) {
     const user = await currentUser();
 
     if (!user) return fail('Silakan login.', 401);
-    if (!finishingAllowed(user)) return fail('Akses ditolak.', 403);
+    if (!finishingAllowed(user)) {
+      return fail('Akses ditolak.', 403);
+    }
 
     const id = request.nextUrl.searchParams.get('id');
 
-    if (!uuid(id)) return fail('ID tidak valid.', 400);
+    if (!uuid(id)) {
+      return fail('ID tidak valid.', 400);
+    }
 
-    const result = await database().query(
-      `DELETE FROM public.finishing_production
-       WHERE id = $1
-       AND section = ANY($2::text[])`,
+    const { rowCount } = await database().query(
+      `
+      delete from public.finishing_production
+      where id = $1
+        and section = any($2::text[])
+      `,
       [id, allowedSections(user)]
     );
 
-    return result.rowCount
+    return rowCount
       ? NextResponse.json({ ok: true })
       : fail('Data tidak ditemukan.', 404);
   } catch (error) {
-    logError('ERROR DELETE FINISHING:', error);
+    console.error('Finishing DELETE error:', error);
     return fail('Gagal menghapus data finishing.', 500);
   }
 }

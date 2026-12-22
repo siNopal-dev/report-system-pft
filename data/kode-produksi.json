@@ -1,0 +1,974 @@
+[
+  {
+    "kode_produksi": "BMD-CW01",
+    "konstruksi": "30s TR x 30s Rayon"
+  },
+  {
+    "kode_produksi": "BMD-DBY01",
+    "konstruksi": "30s TR x 30s TR"
+  },
+  {
+    "kode_produksi": "BMD-DBY01 CW",
+    "konstruksi": "30s TR x 30s TR"
+  },
+  {
+    "kode_produksi": "BMD.1007BDST",
+    "konstruksi": "30s TR x 30s TR"
+  },
+  {
+    "kode_produksi": "BMD.1007BDST CW",
+    "konstruksi": "30s TR x 30s TR"
+  },
+  {
+    "kode_produksi": "BMD.1022DBM",
+    "konstruksi": "30s TR x 30s TR"
+  },
+  {
+    "kode_produksi": "BMD.1022DSTA",
+    "konstruksi": "30s TR x 30s TR"
+  },
+  {
+    "kode_produksi": "BMD.1022DSTL",
+    "konstruksi": "30s TR x 30s TR"
+  },
+  {
+    "kode_produksi": "BMD.1022DSTZ",
+    "konstruksi": "30s TR x 30s TR"
+  },
+  {
+    "kode_produksi": "BMD.1022PH3D",
+    "konstruksi": "30s TR x 30s TR"
+  },
+  {
+    "kode_produksi": "BMD.1022PW3D",
+    "konstruksi": "30s TR x 30s TR"
+  },
+  {
+    "kode_produksi": "BMD.1027PHBDTK",
+    "konstruksi": "30s TR x 30s TR"
+  },
+  {
+    "kode_produksi": "BMD.1027PHBDTK CW",
+    "konstruksi": "30s TR x 30s TR"
+  },
+  {
+    "kode_produksi": "BMD.6024EMX",
+    "konstruksi": "30s TR x 30s Rayon"
+  },
+  {
+    "kode_produksi": "BMD.6024EMX CW",
+    "konstruksi": "30s TR x 30s Rayon"
+  },
+  {
+    "kode_produksi": "BMJ-CW01",
+    "konstruksi": "30s TR x 30s TR"
+  },
+  {
+    "kode_produksi": "BMJ-PL01",
+    "konstruksi": "30s TR x 30s TR"
+  },
+  {
+    "kode_produksi": "BMJ.1000PHTJ",
+    "konstruksi": "30s TR x 30s TR"
+  },
+  {
+    "kode_produksi": "BMJ.1000PWTJ",
+    "konstruksi": "30s TR x 30s TR"
+  },
+  {
+    "kode_produksi": "BMJ.1003KBHJ",
+    "konstruksi": "30s TR x 30s TR"
+  },
+  {
+    "kode_produksi": "BMJ.1003KBHJ CW",
+    "konstruksi": "30s TR x 30s TR"
+  },
+  {
+    "kode_produksi": "BMJ.1003KBWJ",
+    "konstruksi": "30s TR x 30s TR"
+  },
+  {
+    "kode_produksi": "BMJ.1003KBWJ CW",
+    "konstruksi": "30s TR x 30s TR"
+  },
+  {
+    "kode_produksi": "BMJ.1003KJ",
+    "konstruksi": "30s TR x 30s TR"
+  },
+  {
+    "kode_produksi": "BMJ.1003KJ CW",
+    "konstruksi": "30s TR x 30s TR"
+  },
+  {
+    "kode_produksi": "BMP-CW01",
+    "konstruksi": "30s TR x 30s TR"
+  },
+  {
+    "kode_produksi": "BMP-PL01",
+    "konstruksi": "30s TR x 30s TR"
+  },
+  {
+    "kode_produksi": "BMP-PL02",
+    "konstruksi": "30s TR x 30s Rayon"
+  },
+  {
+    "kode_produksi": "BMP.1000AKB",
+    "konstruksi": "30s TR x 30s TR"
+  },
+  {
+    "kode_produksi": "BMP.1000DF",
+    "konstruksi": "30s TR x 30s TR"
+  },
+  {
+    "kode_produksi": "BMP.1000MTC",
+    "konstruksi": "30s TR x 30s TR"
+  },
+  {
+    "kode_produksi": "BMP.1000PHT",
+    "konstruksi": "30s TR x 30s TR"
+  },
+  {
+    "kode_produksi": "BMP.1000PHTT",
+    "konstruksi": "30s TR x 30s TR"
+  },
+  {
+    "kode_produksi": "BMP.1000PHTT CW",
+    "konstruksi": "30s TR x 30s TR"
+  },
+  {
+    "kode_produksi": "BMP.1000PPS",
+    "konstruksi": "30s TR x 30s TR"
+  },
+  {
+    "kode_produksi": "BMP.1000PPTT",
+    "konstruksi": "30s TR x 30s TR"
+  },
+  {
+    "kode_produksi": "BMP.1000PWT",
+    "konstruksi": "30s TR x 30s TR"
+  },
+  {
+    "kode_produksi": "BMP.1000PWTT",
+    "konstruksi": "30s TR x 30s TR"
+  },
+  {
+    "kode_produksi": "BMP.1003BFT",
+    "konstruksi": "30s TR x 30s TR"
+  },
+  {
+    "kode_produksi": "BMP.1003BFT CW",
+    "konstruksi": "30s TR x 30s TR"
+  },
+  {
+    "kode_produksi": "BMP.1003BR",
+    "konstruksi": "30s TR x 30s TR"
+  },
+  {
+    "kode_produksi": "BMP.1003BR CW",
+    "konstruksi": "30s TR x 30s TR"
+  },
+  {
+    "kode_produksi": "BMP.1003BS",
+    "konstruksi": "30s TR x 30s TR"
+  },
+  {
+    "kode_produksi": "BMP.1003BS CW",
+    "konstruksi": "30s TR x 30s TR"
+  },
+  {
+    "kode_produksi": "BMP.1003BS1",
+    "konstruksi": "30s TR x 30s TR"
+  },
+  {
+    "kode_produksi": "BMP.1003BS1 CW",
+    "konstruksi": "30s TR x 30s TR"
+  },
+  {
+    "kode_produksi": "BMP.1003PHBTB",
+    "konstruksi": "30s TR x 30s TR"
+  },
+  {
+    "kode_produksi": "BMP.1003PHBTB CW",
+    "konstruksi": "30s TR x 30s TR"
+  },
+  {
+    "kode_produksi": "BMP.1080AKB",
+    "konstruksi": "30s TR x 30s TR"
+  },
+  {
+    "kode_produksi": "BMP.1080HRS",
+    "konstruksi": "30s TR x 30s TR"
+  },
+  {
+    "kode_produksi": "BMP.1083BR",
+    "konstruksi": "30s TR x 30s TR"
+  },
+  {
+    "kode_produksi": "BMP.1083BR CW",
+    "konstruksi": "30s TR x 30s TR"
+  },
+  {
+    "kode_produksi": "BMP.1083KA",
+    "konstruksi": "30s TR x 30s TR"
+  },
+  {
+    "kode_produksi": "BMP.1083KA CW",
+    "konstruksi": "30s TR x 30s TR"
+  },
+  {
+    "kode_produksi": "BMP.1083KAD",
+    "konstruksi": "30s TR x 30s TR"
+  },
+  {
+    "kode_produksi": "BMP.6023EFD",
+    "konstruksi": "30s TR x 30s Rayon"
+  },
+  {
+    "kode_produksi": "BMP.6023EFD CW",
+    "konstruksi": "30s TR x 30s Rayon"
+  },
+  {
+    "kode_produksi": "BMP.6023SBG",
+    "konstruksi": "30s TR x 30s Rayon"
+  },
+  {
+    "kode_produksi": "BMP.CW 01 BH2W",
+    "konstruksi": "30s TR x 30s TR"
+  },
+  {
+    "kode_produksi": "BMQ.1027JSK",
+    "konstruksi": "30s TR x 30s TR"
+  },
+  {
+    "kode_produksi": "BMQ.1027JSK CW",
+    "konstruksi": "30s TR x 30s TR"
+  },
+  {
+    "kode_produksi": "BMS-0001",
+    "konstruksi": "60/2 RY + 60/2 PE x 40/2 RY"
+  },
+  {
+    "kode_produksi": "BMS-CW01",
+    "konstruksi": "60/2 RY x 40/2 RY"
+  },
+  {
+    "kode_produksi": "BMS.2016ELGT",
+    "konstruksi": "60/2 RY x 40/2 RY"
+  },
+  {
+    "kode_produksi": "BMS.4035EXC",
+    "konstruksi": "40s TR x 30s RY"
+  },
+  {
+    "kode_produksi": "BMS.4035EXC CW",
+    "konstruksi": "40s TR x 30s RY"
+  },
+  {
+    "kode_produksi": "BMS.4035EXCH",
+    "konstruksi": "40s TR x 30s RY"
+  },
+  {
+    "kode_produksi": "BMS.4035EXCH CW",
+    "konstruksi": "40s TR x 30s RY"
+  },
+  {
+    "kode_produksi": "BMS.4035EXCK",
+    "konstruksi": "40s TR x 30s RY"
+  },
+  {
+    "kode_produksi": "BMS.4035EXCK CW",
+    "konstruksi": "40s TR x 30s RY"
+  },
+  {
+    "kode_produksi": "BMS.6028STK",
+    "konstruksi": "30s TR x 30s Rayon"
+  },
+  {
+    "kode_produksi": "BMS.6028STK CW",
+    "konstruksi": "30s TR x 30s Rayon"
+  },
+  {
+    "kode_produksi": "DBY.03",
+    "konstruksi": "30s TR x 30s TR"
+  },
+  {
+    "kode_produksi": "DBY.03 BNW",
+    "konstruksi": "30s TR x 30s TR"
+  },
+  {
+    "kode_produksi": "DBY.03 CHM",
+    "konstruksi": "30s TR x 30s TR"
+  },
+  {
+    "kode_produksi": "DBY.03 FHD",
+    "konstruksi": "30s TR x 30s TR"
+  },
+  {
+    "kode_produksi": "DBY.03 HG",
+    "konstruksi": "30s TR x 30s TR"
+  },
+  {
+    "kode_produksi": "DBY.03 MBL",
+    "konstruksi": "30s TR x 30s TR"
+  },
+  {
+    "kode_produksi": "DBY.03 MWT",
+    "konstruksi": "30s TR x 30s TR"
+  },
+  {
+    "kode_produksi": "DBY.03 NAD",
+    "konstruksi": "30s TR x 30s TR"
+  },
+  {
+    "kode_produksi": "DBY.03 ZKI",
+    "konstruksi": "30s TR x 30s TR"
+  },
+  {
+    "kode_produksi": "DBY.48 CW",
+    "konstruksi": "30s TR x 45s TR + 45s TTN"
+  },
+  {
+    "kode_produksi": "DBY.53 KG",
+    "konstruksi": "20s TR x 20//10 TR"
+  },
+  {
+    "kode_produksi": "DBY.53 ST",
+    "konstruksi": "20s TR x 20//10 TR"
+  },
+  {
+    "kode_produksi": "DBY.54 MY",
+    "konstruksi": "15s TR x 15//2 TR"
+  },
+  {
+    "kode_produksi": "DBY.54 SFST",
+    "konstruksi": "15s TR x 15//2 TR"
+  },
+  {
+    "kode_produksi": "DBY.55",
+    "konstruksi": "30s TR x 30s TR"
+  },
+  {
+    "kode_produksi": "DBY.55 CW",
+    "konstruksi": "30s TR x 30s TR"
+  },
+  {
+    "kode_produksi": "DBY.55 FHD",
+    "konstruksi": "30s TR x 30s TR"
+  },
+  {
+    "kode_produksi": "DBY.55 FHD CW",
+    "konstruksi": "30s TR x 30s TR"
+  },
+  {
+    "kode_produksi": "DBY.56",
+    "konstruksi": "30/2 TR x 30/2 TR"
+  },
+  {
+    "kode_produksi": "DBY.57",
+    "konstruksi": "20s TR x 20//4 TR"
+  },
+  {
+    "kode_produksi": "DBY.57 JR",
+    "konstruksi": "20s TR x 20//4 TR"
+  },
+  {
+    "kode_produksi": "DBY.58",
+    "konstruksi": "20s TR x 20//10 TR"
+  },
+  {
+    "kode_produksi": "DBY.59",
+    "konstruksi": "20s TR x 20//4 TR"
+  },
+  {
+    "kode_produksi": "DBY.60",
+    "konstruksi": "30/2 TR x 30/2 TR"
+  },
+  {
+    "kode_produksi": "JQ.001",
+    "konstruksi": "30s TR x 30s TR"
+  },
+  {
+    "kode_produksi": "JQ.002",
+    "konstruksi": "30s TR x 45s TR + 45s//2 TR"
+  },
+  {
+    "kode_produksi": "JQ.201",
+    "konstruksi": "30s TR x 45s TR"
+  },
+  {
+    "kode_produksi": "JQ.201 HG",
+    "konstruksi": "30s TR x 45s TR"
+  },
+  {
+    "kode_produksi": "JQ.208",
+    "konstruksi": "30s TR x 45s TR"
+  },
+  {
+    "kode_produksi": "JQ.209",
+    "konstruksi": "30s TR x 45s TR+45//2 TR Twoply"
+  },
+  {
+    "kode_produksi": "JQ.210",
+    "konstruksi": "30s TR x 45s TR"
+  },
+  {
+    "kode_produksi": "JQ.308",
+    "konstruksi": "55/2 TR x 40s RT"
+  },
+  {
+    "kode_produksi": "JQ.309",
+    "konstruksi": "55/2 TR x 40s RT+55/2 TR"
+  },
+  {
+    "kode_produksi": "JQ.310",
+    "konstruksi": "55/2 TR x 40s RT + 40//2 RT Twoply"
+  },
+  {
+    "kode_produksi": "JQ.310 HG",
+    "konstruksi": "55/2 TR x 40s RT + 40//2 RT Twoply"
+  },
+  {
+    "kode_produksi": "JQ.311",
+    "konstruksi": "55/2 TR x 40s RT + 40//2 RT Twoply"
+  },
+  {
+    "kode_produksi": "JQ.311A",
+    "konstruksi": "55/2 TR x 40s RT + 40//2 RT Twoply"
+  },
+  {
+    "kode_produksi": "JQ.311B",
+    "konstruksi": "55/2 TR x 45s TR + 45s TR//2ply"
+  },
+  {
+    "kode_produksi": "JQ.312",
+    "konstruksi": "55/2 TR x 40s RT + 40s TB//2ply + 40s RT//2ply"
+  },
+  {
+    "kode_produksi": "JQ.312A",
+    "konstruksi": "55/2 TR x 45s TR + 55/2 TR"
+  },
+  {
+    "kode_produksi": "JQ.312B",
+    "konstruksi": "55/2 TR x 40s RT + 40//2 RY + 40//2 RT"
+  },
+  {
+    "kode_produksi": "JQ.312C",
+    "konstruksi": "55/2 TR x 40s RT + 40//2 RY + 40//2 RT"
+  },
+  {
+    "kode_produksi": "JQ.312D",
+    "konstruksi": "30s TR x 45s TR + 55/2 TR + 45//2 TR"
+  },
+  {
+    "kode_produksi": "JQ.312E",
+    "konstruksi": "30s TR x 45s TR + 55/2 TR + 45//2 TR"
+  },
+  {
+    "kode_produksi": "JQ.313",
+    "konstruksi": "45s TR x 40s RT + 40//2 RT"
+  },
+  {
+    "kode_produksi": "JQ.314",
+    "konstruksi": "40s RT x 40s RT"
+  },
+  {
+    "kode_produksi": "JQ.406",
+    "konstruksi": "55/2 TR x 40s RT+120D Viscose"
+  },
+  {
+    "kode_produksi": "JQ.408",
+    "konstruksi": "40s RT x 40s RT + 120D Viscose"
+  },
+  {
+    "kode_produksi": "JQ.506",
+    "konstruksi": "55/2 TR x 40s RT + 120/2D Viscose"
+  },
+  {
+    "kode_produksi": "JQ.509",
+    "konstruksi": "55s TR x 40s RT + 120D Viscose"
+  },
+  {
+    "kode_produksi": "JQ.701",
+    "konstruksi": "55/2 TR x 40s RT+120D Viscose"
+  },
+  {
+    "kode_produksi": "JQ.702",
+    "konstruksi": "55/2 TR x 40s RT"
+  },
+  {
+    "kode_produksi": "JQ.703",
+    "konstruksi": "55s TR x 40s TCL + 120 D Viscose"
+  },
+  {
+    "kode_produksi": "JQ.801",
+    "konstruksi": "80/2 TC x 80/2//2 TC + 120/2 Bordir"
+  },
+  {
+    "kode_produksi": "JQ.802",
+    "konstruksi": "80/2 TC x 80//3 TC + 120/2 Bordir"
+  },
+  {
+    "kode_produksi": "JQ.803",
+    "konstruksi": "80/2 Tencel x 80/2 Tencel + 120D Viscose"
+  },
+  {
+    "kode_produksi": "JQ.804",
+    "konstruksi": "40s RT x 80/2 Tencel + 120D Viscose"
+  },
+  {
+    "kode_produksi": "JQ.805",
+    "konstruksi": "80/2 Tcl x 80//3 Tcl + 120/2 Bordir"
+  },
+  {
+    "kode_produksi": "JQ.806",
+    "konstruksi": "80/2 Tcl x 80//2 Tcl + 120D Viscose"
+  },
+  {
+    "kode_produksi": "JQ.807",
+    "konstruksi": "100/2 TCL x 100/2//2 TCL + 120/2 Bordir"
+  },
+  {
+    "kode_produksi": "JQ.808",
+    "konstruksi": "80/2 TCL x 40s TCL"
+  },
+  {
+    "kode_produksi": "JQ.809",
+    "konstruksi": "100/2 TCL x 55s//2 TR +120/2 Bordir"
+  },
+  {
+    "kode_produksi": "JQ.810",
+    "konstruksi": "80/2 TCL x 45s TR + 120/2 Bordir"
+  },
+  {
+    "kode_produksi": "JQ.811",
+    "konstruksi": "80/2 TCL x 55/2 TR + 120/2 Bordir"
+  },
+  {
+    "kode_produksi": "JQ.901",
+    "konstruksi": "40s RT x 40s RT + 120D Viscose"
+  },
+  {
+    "kode_produksi": "JQ.902",
+    "konstruksi": "55s TR x 40s RT + 120D Viscose"
+  },
+  {
+    "kode_produksi": "JQ.903",
+    "konstruksi": "45s TR x 40s RT + 120D Viscose"
+  },
+  {
+    "kode_produksi": "JQ.A01",
+    "konstruksi": "80/2 Bamboo x 120D Viscose"
+  },
+  {
+    "kode_produksi": "P.03",
+    "konstruksi": "30s TR x 30s TR"
+  },
+  {
+    "kode_produksi": "P.03 BNW",
+    "konstruksi": "30s TR x 30s TR"
+  },
+  {
+    "kode_produksi": "P.03 MBL",
+    "konstruksi": "30s TR x 30s TR"
+  },
+  {
+    "kode_produksi": "P.03 NAD",
+    "konstruksi": "30s TR x 30s TR"
+  },
+  {
+    "kode_produksi": "P.03 PW ZKI",
+    "konstruksi": "30s TR x 30s TR"
+  },
+  {
+    "kode_produksi": "P.03 ZKI",
+    "konstruksi": "30s TR x 30s TR"
+  },
+  {
+    "kode_produksi": "P.03P SPC",
+    "konstruksi": "30s TR x 30s TR"
+  },
+  {
+    "kode_produksi": "P.03PTG",
+    "konstruksi": "30s TR x 30s TR"
+  },
+  {
+    "kode_produksi": "P.03PTG MK",
+    "konstruksi": "30s TR x 30s TR"
+  },
+  {
+    "kode_produksi": "P.46",
+    "konstruksi": "30s TR x 30s TR"
+  },
+  {
+    "kode_produksi": "P.46 BMT",
+    "konstruksi": "30s TR x 30s TR"
+  },
+  {
+    "kode_produksi": "P.46 BNW",
+    "konstruksi": "30s TR x 30s TR"
+  },
+  {
+    "kode_produksi": "P.46 CW PK",
+    "konstruksi": "30s TR x 30s TR"
+  },
+  {
+    "kode_produksi": "P.46 DIS",
+    "konstruksi": "30s TR x 30s TR"
+  },
+  {
+    "kode_produksi": "P.46 MBL",
+    "konstruksi": "30s TR x 30s TR"
+  },
+  {
+    "kode_produksi": "P.46 MWT",
+    "konstruksi": "30s TR x 30s TR"
+  },
+  {
+    "kode_produksi": "P.46 PG",
+    "konstruksi": "30s TR x 30s TR"
+  },
+  {
+    "kode_produksi": "P.46 PK",
+    "konstruksi": "30s TR x 30s TR"
+  },
+  {
+    "kode_produksi": "P.46 PKB",
+    "konstruksi": "30s TR x 30s TR"
+  },
+  {
+    "kode_produksi": "P.46 PKH",
+    "konstruksi": "30s TR x 30s TR"
+  },
+  {
+    "kode_produksi": "P.46 PKL",
+    "konstruksi": "30s TR x 30s TR"
+  },
+  {
+    "kode_produksi": "P.46 PW",
+    "konstruksi": "30s TR x 30s TR"
+  },
+  {
+    "kode_produksi": "P.46 SBR",
+    "konstruksi": "30s TR x 30s TR"
+  },
+  {
+    "kode_produksi": "P.46 SKR",
+    "konstruksi": "30s TR x 30s TR"
+  },
+  {
+    "kode_produksi": "P.46 SKR CW",
+    "konstruksi": "30s TR x 30s TR"
+  },
+  {
+    "kode_produksi": "P.47",
+    "konstruksi": "30s TR x 30s TR+45/2 TR Kepyur"
+  },
+  {
+    "kode_produksi": "P.50",
+    "konstruksi": "30s TR x 30s TR"
+  },
+  {
+    "kode_produksi": "P.50 PTP",
+    "konstruksi": "30s TR x 30s TR"
+  },
+  {
+    "kode_produksi": "P.53",
+    "konstruksi": "45s TR x 55s TR"
+  },
+  {
+    "kode_produksi": "P.59",
+    "konstruksi": "45s TR x 45s TR"
+  },
+  {
+    "kode_produksi": "P.65 GDP",
+    "konstruksi": "30s TR+45/2 TR Kpr x 30s TR+45/2 TR Kpr"
+  },
+  {
+    "kode_produksi": "P.68",
+    "konstruksi": "30s TR x 30s TR + Metalik"
+  },
+  {
+    "kode_produksi": "P.68 CW",
+    "konstruksi": "30s TR x 30s TR + Metalik"
+  },
+  {
+    "kode_produksi": "P.70",
+    "konstruksi": "30s TR + Metalik x 30s TR + Metalik"
+  },
+  {
+    "kode_produksi": "P.70 ESP",
+    "konstruksi": "30s TR + Metalik x 30s TR + Metalik"
+  },
+  {
+    "kode_produksi": "P.70 ESP CW",
+    "konstruksi": "30s TR + Metalik x 30s TR + Metalik"
+  },
+  {
+    "kode_produksi": "P.71",
+    "konstruksi": "30s TR + Metalik x 30s TR"
+  },
+  {
+    "kode_produksi": "P.72",
+    "konstruksi": "30s TR x 30s TR"
+  },
+  {
+    "kode_produksi": "P.72 PLR",
+    "konstruksi": "30s TR x 30s TR"
+  },
+  {
+    "kode_produksi": "P.74",
+    "konstruksi": "55s TR x 45s TR"
+  },
+  {
+    "kode_produksi": "SB.601",
+    "konstruksi": "30/2 TR x 30s TR//4"
+  },
+  {
+    "kode_produksi": "SK.46",
+    "konstruksi": "30s TR x 45s TR"
+  },
+  {
+    "kode_produksi": "SK.50",
+    "konstruksi": "45s TR x 45s TR"
+  },
+  {
+    "kode_produksi": "SK.52",
+    "konstruksi": "45s TR x 40//2 RT TWOPLY"
+  },
+  {
+    "kode_produksi": "SK.52 CW",
+    "konstruksi": "45s TR x 40//2 RT TWOPLY"
+  },
+  {
+    "kode_produksi": "SK.53",
+    "konstruksi": "45s TR+55/2 TR x 45s //2 TR"
+  },
+  {
+    "kode_produksi": "SK.53 CW",
+    "konstruksi": "45s TR+55/2 TR x 45s //2 TR"
+  },
+  {
+    "kode_produksi": "SK.54",
+    "konstruksi": "45s TR + 55/2 TR x 40//2 RT Twoply"
+  },
+  {
+    "kode_produksi": "SK.54 CW",
+    "konstruksi": "45s TR + 55/2 TR x 40//2 RT Twoply"
+  },
+  {
+    "kode_produksi": "SK.55",
+    "konstruksi": "45s TR + 52/2 ACR x 40//2 RT Twoply"
+  },
+  {
+    "kode_produksi": "SK.55 CW",
+    "konstruksi": "45s TR + 52/2 ACR x 40//2 RT Twoply"
+  },
+  {
+    "kode_produksi": "SK.56",
+    "konstruksi": "45s TR + 55/2 TR x 40//2 RT Twoply"
+  },
+  {
+    "kode_produksi": "SK.56 CW",
+    "konstruksi": "45s TR + 55/2 TR x 40//2 RT Twoply"
+  },
+  {
+    "kode_produksi": "SK.57 HG",
+    "konstruksi": "45s TR + 55/2 TR x 40//2 RT Twoply"
+  },
+  {
+    "kode_produksi": "SK.58",
+    "konstruksi": "45s TR + 55/2 TR x 40//2 RT Twoply"
+  },
+  {
+    "kode_produksi": "SK.59 FHD",
+    "konstruksi": "30s TR + 55/2 TR x 30s TR"
+  },
+  {
+    "kode_produksi": "T.137",
+    "konstruksi": "80/2 Tencel x 80/2 Tencel"
+  },
+  {
+    "kode_produksi": "T.140",
+    "konstruksi": "45s TR x 40//2 Twoply RT"
+  },
+  {
+    "kode_produksi": "T.141",
+    "konstruksi": "45s TR x 40//2 Twoply RT"
+  },
+  {
+    "kode_produksi": "T.144",
+    "konstruksi": "45s TR x 45s TR"
+  },
+  {
+    "kode_produksi": "T.145",
+    "konstruksi": "45s TR x 45s TR"
+  },
+  {
+    "kode_produksi": "T.146",
+    "konstruksi": "30/2 TR x 30s TR//4"
+  },
+  {
+    "kode_produksi": "T.147",
+    "konstruksi": "30/2 TR x 30s TR//4"
+  },
+  {
+    "kode_produksi": "T.149",
+    "konstruksi": "60/2 RY x 40/2 RY"
+  },
+  {
+    "kode_produksi": "T.150",
+    "konstruksi": "60/2 RY x 40/2 RY"
+  },
+  {
+    "kode_produksi": "T.151",
+    "konstruksi": "60/2 RY x 40/2 RY"
+  },
+  {
+    "kode_produksi": "T.154",
+    "konstruksi": "40s RT x 45s RT"
+  },
+  {
+    "kode_produksi": "T.155",
+    "konstruksi": "45s TR x 45s TR+30s TR"
+  },
+  {
+    "kode_produksi": "T.156",
+    "konstruksi": "80/2 Tencel x 40s RT"
+  },
+  {
+    "kode_produksi": "T.157",
+    "konstruksi": "40s RT x 40s RT"
+  },
+  {
+    "kode_produksi": "T.158",
+    "konstruksi": "80/2 Bamboo x 40s RT"
+  },
+  {
+    "kode_produksi": "T.162",
+    "konstruksi": "55s TR x 40s RT"
+  },
+  {
+    "kode_produksi": "T.163",
+    "konstruksi": "60/2 Rayon x 30s Rayon"
+  },
+  {
+    "kode_produksi": "T.164",
+    "konstruksi": "55/2 TR x 40s RT"
+  },
+  {
+    "kode_produksi": "T.165",
+    "konstruksi": "55s TR x 55//2 TR Twoply"
+  },
+  {
+    "kode_produksi": "T.166",
+    "konstruksi": "55s TR x 55//2 TR Twoply"
+  },
+  {
+    "kode_produksi": "T.167",
+    "konstruksi": "40s RT x 55//2 TR Twoply"
+  },
+  {
+    "kode_produksi": "T.169",
+    "konstruksi": "45s TR x 40//2 RT TWOPLY"
+  },
+  {
+    "kode_produksi": "T.170",
+    "konstruksi": "45s TR x 40//2 RT TWOPLY"
+  },
+  {
+    "kode_produksi": "T.172",
+    "konstruksi": "55s TR x 55//2 TR Twoply"
+  },
+  {
+    "kode_produksi": "T.175",
+    "konstruksi": "55/2 TR x 40s RT + 40//2 RT Twoply"
+  },
+  {
+    "kode_produksi": "T.177",
+    "konstruksi": "30s TR + Metalik x 30s TR"
+  },
+  {
+    "kode_produksi": "T.178",
+    "konstruksi": "15s TR x 15//2 TR"
+  },
+  {
+    "kode_produksi": "T.180",
+    "konstruksi": "30s TR x 30s TR"
+  },
+  {
+    "kode_produksi": "T.181",
+    "konstruksi": "20s TR x 20//2 TR"
+  },
+  {
+    "kode_produksi": "T.182",
+    "konstruksi": "20s TR x 20//5 TR"
+  },
+  {
+    "kode_produksi": "T.183",
+    "konstruksi": "20s TR x 20//5 TR"
+  },
+  {
+    "kode_produksi": "T.184",
+    "konstruksi": "20s TR x 20//4 TR"
+  },
+  {
+    "kode_produksi": "T.185",
+    "konstruksi": "20s TR x 20//10 TR"
+  },
+  {
+    "kode_produksi": "T.186",
+    "konstruksi": "80/2 Bamboo x 120D Viscose"
+  },
+  {
+    "kode_produksi": "T.187",
+    "konstruksi": "30s TR x 30s TR"
+  },
+  {
+    "kode_produksi": "T.187 CW",
+    "konstruksi": "30s TR x 30s TR"
+  },
+  {
+    "kode_produksi": "T.188",
+    "konstruksi": "45s TR x 80s Tencel"
+  },
+  {
+    "kode_produksi": "T.189",
+    "konstruksi": "100/2 Tencel x 100/2 Tencel"
+  },
+  {
+    "kode_produksi": "T.190",
+    "konstruksi": "55s TR x 40s Tcl"
+  },
+  {
+    "kode_produksi": "T.192",
+    "konstruksi": "30s MVS x 30s MVS"
+  },
+  {
+    "kode_produksi": "T.193",
+    "konstruksi": "55s TR x 40s TCL + 120 D Viscose"
+  },
+  {
+    "kode_produksi": "T.196",
+    "konstruksi": "30s TR + Metalik x 30s TR"
+  },
+  {
+    "kode_produksi": "T.198",
+    "konstruksi": "30s TR x 30s TR"
+  },
+  {
+    "kode_produksi": "T.199",
+    "konstruksi": "20s TR x 20//4 TR"
+  },
+  {
+    "kode_produksi": "T.200",
+    "konstruksi": "40s RT x 40s RT"
+  },
+  {
+    "kode_produksi": "T.203",
+    "konstruksi": "30s TR x 20s TR"
+  },
+  {
+    "kode_produksi": "T.58",
+    "konstruksi": "30s TR x 45s TR"
+  }
+]

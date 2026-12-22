@@ -3,14 +3,49 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import AppShell from './app-shell';
+import productionCodes from '../data/kode-produksi.json';
+
 import {
   finishingMachines,
-  finishingSections,
   finishingShifts,
   finishingUnits,
-  type FinishingData,
   type FinishingSection,
+  type ProductionQuantity,
 } from '../lib/finishing';
+
+type IssueEntry = {
+  issue: string;
+  lost_minutes: number | null;
+  notes?: string;
+};
+
+type FinishingRow = {
+  id: string;
+  production_date: string;
+  section: FinishingSection;
+  machine: string;
+  shift: string;
+  production_quantity: number;
+  unit: string;
+  production_quantity_2?: number;
+  unit_2?: string;
+  production_quantity_3?: number;
+  unit_3?: string;
+  kode_produksi: string;
+  machine_speed: number;
+  issue: string;
+  issues: IssueEntry[];
+  notes: string;
+  production_quantities?: ProductionQuantity[];
+  created_at: string;
+};
+
+type SummaryRow = {
+  section: string;
+  unit: string;
+  entries: number;
+  total: number;
+};
 
 type Filter = {
   from: string;
@@ -19,28 +54,7 @@ type Filter = {
   machine: string;
   shift: string;
   unit: string;
-};
-
-type Summary = {
-  section: FinishingSection;
-  unit: string;
-  description?: string;
-  total: number;
-};
-
-type QuantityItem = {
-  quantity: number;
-  unit: string;
-  description?: string;
-};
-
-const empty: Filter = {
-  from: '',
-  to: '',
-  section: '',
-  machine: '',
-  shift: '',
-  unit: '',
+  kode_produksi: string;
 };
 
 const fmt = (value: number) =>
@@ -48,55 +62,50 @@ const fmt = (value: number) =>
     maximumFractionDigits: 3,
   });
 
-const SHIFT_MINUTES = 480;
+const emptyFilter: Filter = {
+  from: '',
+  to: '',
+  section: '',
+  machine: '',
+  shift: '',
+  unit: '',
+  kode_produksi: '',
+};
 
-const downtimeMinutes = (row: FinishingData) =>
-  (row.issues || []).reduce(
-    (sum, item) => sum + (Number(item.lost_minutes) || 0),
-    0
-  );
+function getKonstruksi(kodeProduksi: string) {
+  const normalized = kodeProduksi.trim().toLowerCase();
+  return productionCodes.find(
+    (item) => item.kode_produksi.trim().toLowerCase() === normalized
+  )?.konstruksi || '';
+}
 
-// Membaca semua jumlah produksi baru.
-// Jika data lama belum memiliki production_quantities,
-// sistem menggunakan tiga kolom lama.
-function getProductionQuantities(row: FinishingData): QuantityItem[] {
+function quantitiesOf(row: FinishingRow): ProductionQuantity[] {
   if (
     Array.isArray(row.production_quantities) &&
     row.production_quantities.length > 0
   ) {
     return row.production_quantities.map((item) => ({
-      quantity: Number(item.quantity) || 0,
-      unit: item.unit || 'Meter',
-      description: item.description || '',
+      ...item,
+      konstruksi: item.konstruksi || getKonstruksi(item.kode_produksi || ''),
+      notes: item.notes || item.description || '',
     }));
   }
 
   return [
     {
-      quantity: Number(row.production_quantity) || 0,
-      unit: row.unit || 'Meter',
-      description: '',
+      quantity: Number(row.production_quantity || 0),
+      unit: row.unit || '',
+      kode_produksi: row.kode_produksi || '',
+      konstruksi: '',
+      notes: row.notes || '',
     },
-    {
-      quantity: Number(row.production_quantity_2) || 0,
-      unit: row.unit_2 || 'Meter',
-      description: '',
-    },
-    {
-      quantity: Number(row.production_quantity_3) || 0,
-      unit: row.unit_3 || 'Meter',
-      description: '',
-    },
+    ...(Object.prototype.hasOwnProperty.call(row, 'production_quantity_2')
+      ? [{ quantity: Number(row.production_quantity_2 || 0), unit: row.unit_2 || '', kode_produksi: '', konstruksi: '', notes: '' }]
+      : []),
+    ...(Object.prototype.hasOwnProperty.call(row, 'production_quantity_3')
+      ? [{ quantity: Number(row.production_quantity_3 || 0), unit: row.unit_3 || '', kode_produksi: '', konstruksi: '', notes: '' }]
+      : []),
   ];
-}
-
-// Format contoh: 256 Kodi (BM)
-function formatQuantity(item: QuantityItem) {
-  const quantity = `${fmt(item.quantity)} ${item.unit}`;
-
-  return item.description
-    ? `${quantity} (${item.description})`
-    : quantity;
 }
 
 export default function FinishingRecap({
@@ -112,108 +121,155 @@ export default function FinishingRecap({
   isAdmin?: boolean;
   fullName?: string;
 }) {
-  const [filter, setFilter] = useState<Filter>(empty);
-  const [rows, setRows] = useState<FinishingData[]>([]);
-  const [summary, setSummary] = useState<Summary[]>([]);
+  const [rows, setRows] = useState<FinishingRow[]>([]);
+  const [summary, setSummary] = useState<SummaryRow[]>([]);
+  const [filter, setFilter] = useState<Filter>(emptyFilter);
+  const [message, setMessage] = useState('');
   const [total, setTotal] = useState(0);
-  const [sectionCounts, setSectionCounts] = useState<Record<string, number>>({});
   const [totalDowntime, setTotalDowntime] = useState(0);
   const [page, setPage] = useState(1);
-  const [message, setMessage] = useState('');
-  const [busy, setBusy] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [exporting, setExporting] = useState(false);
+  const [deleting, setDeleting] = useState<string | null>(null);
 
-  const params = useMemo(() => {
-    const p = new URLSearchParams();
+  const totalPages = Math.max(1, Math.ceil(total / 100));
 
-    Object.entries(filter).forEach(([key, value]) => {
-      if (value) p.set(key, value);
-    });
+  const machines = useMemo(() => {
+    if (filter.section) {
+      return [
+        ...(finishingMachines[
+          filter.section as FinishingSection
+        ] || []),
+      ];
+    }
 
-    return p;
-  }, [filter]);
+    return [
+      ...new Set(
+        sections.flatMap((section) => [
+          ...finishingMachines[section],
+        ])
+      ),
+    ];
+  }, [filter.section, sections]);
 
-  const query = params.toString();
+  const queryString = useCallback(
+    (includePage: boolean) => {
+      const params = new URLSearchParams();
+
+      Object.entries(filter).forEach(([key, value]) => {
+        if (value) params.set(key, value);
+      });
+
+      if (includePage) {
+        params.set('page', String(page));
+      }
+
+      return params.toString();
+    },
+    [filter, page]
+  );
 
   const load = useCallback(async () => {
+    setLoading(true);
+    setMessage('');
+
     try {
+      const query = queryString(true);
+
       const response = await fetch(
-        `/api/finishing?${query}&page=${page}`,
+        `/api/finishing${query ? `?${query}` : ''}`,
         { cache: 'no-store' }
       );
 
       const body = await response.json();
 
       if (!response.ok) {
-        throw Error(body.error || 'Gagal memuat data.');
+        throw new Error(
+          body.error || 'Gagal memuat data Finishing.'
+        );
       }
 
-      setRows(body.data);
-      setSummary(body.summary);
-      setTotal(body.total);
-      setSectionCounts(body.sectionCounts || {});
-      setTotalDowntime(body.totalDowntime);
-      setMessage('');
+      setRows(body.data || []);
+      setSummary(body.summary || []);
+      setTotal(Number(body.total || 0));
+      setTotalDowntime(Number(body.totalDowntime || 0));
     } catch (error) {
       setMessage(
         error instanceof Error
           ? error.message
-          : 'Gagal memuat data.'
+          : 'Gagal memuat data Finishing.'
       );
+    } finally {
+      setLoading(false);
     }
-  }, [query, page]);
+  }, [queryString]);
 
   useEffect(() => {
     void load();
   }, [load]);
 
-  function update(key: keyof Filter, value: string) {
-    setPage(1);
-
-    setFilter((old) => ({
-      ...old,
+  function changeFilter(key: keyof Filter, value: string) {
+    setFilter((previous) => ({
+      ...previous,
       [key]: value,
       ...(key === 'section' ? { machine: '' } : {}),
     }));
-  }
 
-  const isFilterActive = Object.values(filter).some(Boolean);
-
-  function resetFilter() {
-    setFilter({ ...empty });
     setPage(1);
-    setMessage('');
   }
 
-  const count = total;
+  async function exportExcel() {
+    setExporting(true);
+    setMessage('');
 
-  // Total tetap dipisahkan berdasarkan satuan.
-  // Keterangan tidak dicampur ke satuan yang berbeda.
-  const amount = (section: string, unit: string) =>
-    summary
-      .filter(
-        (row) =>
-          (!section || row.section === section) &&
-          row.unit === unit
-      )
-      .reduce((sum, row) => sum + Number(row.total), 0);
+    try {
+      const query = queryString(false);
 
-  const sectionInputCount = (section: string) =>
-    Number(sectionCounts[section] || 0);
+      const response = await fetch(
+        `/api/finishing/export${query ? `?${query}` : ''}`,
+        { cache: 'no-store' }
+      );
 
-  const totals = finishingUnits.map(
-    (unit) => `${fmt(amount('', unit))} ${unit.toLowerCase()}`
-  );
+      if (!response.ok) {
+        const body = await response.json();
 
-  async function remove(row: FinishingData) {
-    if (
-      !confirm(
-        `Hapus produksi ${row.section} tanggal ${row.production_date}?`
-      )
-    ) {
-      return;
+        throw new Error(
+          body.error || 'Gagal mengunduh Excel.'
+        );
+      }
+
+      const blob = await response.blob();
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+
+      link.href = url;
+      link.download = 'rekap-finishing.xlsx';
+
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+
+      URL.revokeObjectURL(url);
+    } catch (error) {
+      setMessage(
+        error instanceof Error
+          ? error.message
+          : 'Gagal mengunduh Excel.'
+      );
+    } finally {
+      setExporting(false);
     }
+  }
 
-    setBusy(true);
+  async function remove(row: FinishingRow) {
+    const confirmed = window.confirm(
+      `Hapus produksi ${row.section} - ${row.machine} tanggal ${row.production_date}?`
+    );
+
+    if (!confirmed) return;
+
+    setDeleting(row.id);
+    setMessage('');
 
     try {
       const response = await fetch(
@@ -224,7 +280,9 @@ export default function FinishingRecap({
       const body = await response.json();
 
       if (!response.ok) {
-        throw Error(body.error || 'Gagal menghapus.');
+        throw new Error(
+          body.error || 'Gagal menghapus data.'
+        );
       }
 
       await load();
@@ -232,54 +290,51 @@ export default function FinishingRecap({
       setMessage(
         error instanceof Error
           ? error.message
-          : 'Gagal menghapus.'
+          : 'Gagal menghapus data.'
       );
     } finally {
-      setBusy(false);
+      setDeleting(null);
     }
   }
 
-  async function exportExcel() {
-    setBusy(true);
+  const totalsByUnit = useMemo(() => {
+    const result: Record<string, number> = {};
 
-    try {
-      const response = await fetch(
-        `/api/finishing/export?${query}`
-      );
+    summary.forEach((item) => {
+      result[item.unit] =
+        (result[item.unit] || 0) +
+        Number(item.total || 0);
+    });
 
-      if (!response.ok) {
-        const body = await response.json();
-        throw Error(body.error || 'Gagal ekspor.');
-      }
+    return result;
+  }, [summary]);
 
-      const blob = await response.blob();
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement('a');
-
-      link.href = url;
-      link.download = 'rekap-finishing.xlsx';
-      link.click();
-
-      setTimeout(() => URL.revokeObjectURL(url), 60000);
-    } catch (error) {
-      setMessage(
-        error instanceof Error
-          ? error.message
-          : 'Gagal ekspor.'
-      );
-    } finally {
-      setBusy(false);
-    }
-  }
+  const metrics = [
+    ['Jumlah Laporan', fmt(total)],
+    ['Total Meter', `${fmt(totalsByUnit.Meter || 0)} meter`],
+    ['Total Kodi', `${fmt(totalsByUnit.Kodi || 0)} kodi`],
+    ['Total Potong', `${fmt(totalsByUnit.Potong || 0)} potong`],
+    ['Total Downtime', `${fmt(totalDowntime)} menit`],
+  ];
 
   return (
     <AppShell username={username} role={role} isAdmin={isAdmin} fullName={fullName}>
       <div className="page-heading">
-        <small>FINISHING · REKAP</small>
+        <small>FINISHING · PRODUKSI</small>
         <h1>Rekap Produksi Finishing</h1>
         <p>
-          Monitoring dan rincian produksi mengikuti filter yang dipilih.
+          Rekap seluruh kelompok produksi berdasarkan tanggal,
+          bagian, mesin, shift, Kode Produksi, dan kendala.
         </p>
+      </div>
+
+      <div className="dash-metrics">
+        {metrics.map(([label, value]) => (
+          <div className="grand" key={label}>
+            <span>{label}</span>
+            <strong>{value}</strong>
+          </div>
+        ))}
       </div>
 
       <section className="panel">
@@ -291,7 +346,9 @@ export default function FinishingRecap({
             <input
               type="date"
               value={filter.from}
-              onChange={(e) => update('from', e.target.value)}
+              onChange={(event) =>
+                changeFilter('from', event.target.value)
+              }
             />
           </label>
 
@@ -300,7 +357,9 @@ export default function FinishingRecap({
             <input
               type="date"
               value={filter.to}
-              onChange={(e) => update('to', e.target.value)}
+              onChange={(event) =>
+                changeFilter('to', event.target.value)
+              }
             />
           </label>
 
@@ -308,11 +367,16 @@ export default function FinishingRecap({
             Bagian
             <select
               value={filter.section}
-              onChange={(e) => update('section', e.target.value)}
+              onChange={(event) =>
+                changeFilter('section', event.target.value)
+              }
             >
               <option value="">Semua Bagian</option>
-              {sections.map((s) => (
-                <option key={s}>{s}</option>
+
+              {sections.map((section) => (
+                <option key={section} value={section}>
+                  {section}
+                </option>
               ))}
             </select>
           </label>
@@ -321,19 +385,16 @@ export default function FinishingRecap({
             Mesin
             <select
               value={filter.machine}
-              onChange={(e) => update('machine', e.target.value)}
+              onChange={(event) =>
+                changeFilter('machine', event.target.value)
+              }
             >
               <option value="">Semua Mesin</option>
-              {(
-                filter.section
-                  ? finishingMachines[
-                      filter.section as FinishingSection
-                    ]
-                  : finishingSections.flatMap(
-                      (s) => finishingMachines[s]
-                    )
-              ).map((m) => (
-                <option key={m}>{m}</option>
+
+              {machines.map((machine) => (
+                <option key={machine} value={machine}>
+                  {machine}
+                </option>
               ))}
             </select>
           </label>
@@ -342,11 +403,16 @@ export default function FinishingRecap({
             Shift
             <select
               value={filter.shift}
-              onChange={(e) => update('shift', e.target.value)}
+              onChange={(event) =>
+                changeFilter('shift', event.target.value)
+              }
             >
               <option value="">Semua Shift</option>
-              {finishingShifts.map((s) => (
-                <option key={s}>{s}</option>
+
+              {finishingShifts.map((shift) => (
+                <option key={shift} value={shift}>
+                  {shift}
+                </option>
               ))}
             </select>
           </label>
@@ -355,156 +421,128 @@ export default function FinishingRecap({
             Satuan
             <select
               value={filter.unit}
-              onChange={(e) => update('unit', e.target.value)}
+              onChange={(event) =>
+                changeFilter('unit', event.target.value)
+              }
             >
               <option value="">Semua Satuan</option>
+
               {finishingUnits.map((unit) => (
-                <option key={unit}>{unit}</option>
+                <option key={unit} value={unit}>
+                  {unit}
+                </option>
               ))}
             </select>
           </label>
-        </div>
 
-        <div className="row-actions" style={{ marginTop: 16 }}>
-          <button
-            type="button"
-            onClick={resetFilter}
-            disabled={!isFilterActive}
-          >
-            Reset Filter
-          </button>
-        </div>
-      </section>
-
-      <h2>Monitoring Produksi</h2>
-
-      <div className="dash-metrics">
-        {[
-          ['Total Meter', `${fmt(amount('', 'Meter'))} meter`],
-          ['Total Kodi', `${fmt(amount('', 'Kodi'))} kodi`],
-          ['Total Potong', `${fmt(amount('', 'Potong'))} potong`],
-          ['Jumlah Input', fmt(count)],
-        ].map(([label, value]) => (
-          <div className="grand" key={label}>
-            <span>{label}</span>
-            <strong>{value}</strong>
-          </div>
-        ))}
-      </div>
-
-      <section className="panel">
-        <h2>Produksi per Bagian</h2>
-
-        <div className="table">
-          <table>
-            <thead>
-              <tr>
-                <th>Bagian</th>
-                <th>Meter</th>
-                <th>Kodi</th>
-                <th>Potong</th>
-                <th>Jumlah Input</th>
-              </tr>
-            </thead>
-
-            <tbody>
-              {sections.map((section) => (
-                <tr key={section}>
-                  <td>{section}</td>
-
-                  {finishingUnits.map((unit) => (
-                    <td key={unit}>
-                      {fmt(amount(section, unit))}
-                    </td>
-                  ))}
-
-                  <td>
-                    {fmt(sectionInputCount(section))}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-
-            <tfoot>
-              <tr>
-                <th scope="row">Total (sesuai filter)</th>
-
-                {finishingUnits.map((unit) => (
-                  <td key={unit}>
-                    {fmt(amount('', unit))}
-                  </td>
-                ))}
-
-                <td>{fmt(count)}</td>
-              </tr>
-            </tfoot>
-          </table>
+          <label>
+            Kode Produksi
+            <input
+              type="text"
+              maxLength={100}
+              placeholder="Cari kode produksi..."
+              value={filter.kode_produksi}
+              onChange={(event) =>
+                changeFilter(
+                  'kode_produksi',
+                  event.target.value
+                )
+              }
+            />
+          </label>
         </div>
       </section>
 
       <section className="panel">
         <div className="section-head">
-          <h2>Daftar Produksi ({fmt(total)})</h2>
+          <h2>Daftar Produksi Finishing</h2>
 
           <div className="row-actions">
-            <button onClick={() => void load()}>
-              Muat Ulang
+            <button
+              type="button"
+              disabled={loading}
+              onClick={() => void load()}
+            >
+              {loading ? 'Memuat…' : 'Muat Ulang'}
             </button>
 
             <button
+              type="button"
+              disabled={exporting}
               onClick={() => void exportExcel()}
-              disabled={busy}
             >
-              Export Excel
+              {exporting ? 'Mengunduh…' : 'Unduh Excel'}
             </button>
 
-            <a className="link-button" href="/finishing">
+            <button
+              type="button"
+              onClick={() => location.assign('/finishing')}
+            >
               Tambah Data
-            </a>
+            </button>
           </div>
         </div>
 
-        <div className="table">
+        <div
+          className="table"
+          role="region"
+          aria-label="Daftar Produksi Finishing"
+          tabIndex={0}
+        >
           <table>
             <thead>
               <tr>
                 {[
                   'Tanggal',
-                  'Bagian / Mesin',
+                  'Bagian',
+                  'Mesin',
                   'Shift',
-                  'Rincian Produksi',
+                  'Jumlah Produksi',
+                  'Kode Produksi',
+                  'Konstruksi',
                   'Kecepatan Mesin',
-                  'Downtime / Kendala',
-                  'Keterangan',
+                  'Kendala',
+                  'Catatan',
                   'Aksi',
-                ].map((h) => (
-                  <th key={h}>{h}</th>
+                ].map((header) => (
+                  <th key={header}>{header}</th>
                 ))}
               </tr>
             </thead>
 
             <tbody>
               {rows.map((row) => {
-                const quantities = getProductionQuantities(row);
+                const quantities = quantitiesOf(row);
 
                 return (
                   <tr key={row.id}>
                     <td>{row.production_date}</td>
-
-                    <td>
-                      <strong>{row.section}</strong>
-                      <div>{row.machine}</div>
-                    </td>
-
+                    <td>{row.section}</td>
+                    <td>{row.machine}</td>
                     <td>{row.shift}</td>
 
                     <td>
                       {quantities.map((item, index) => (
-                        <div
-                          key={index}
-                          style={{ marginBottom: 4 }}
-                        >
-                          {formatQuantity(item)}
+                        <div className="data-line" key={index}>
+                          <strong>{fmt(item.quantity)}</strong>
+                          {' '}
+                          {item.unit}
+                        </div>
+                      ))}
+                    </td>
+
+                    <td>
+                      {quantities.map((item, index) => (
+                        <div className="data-line" key={index}>
+                          {item.kode_produksi || '—'}
+                        </div>
+                      ))}
+                    </td>
+
+                    <td>
+                      {quantities.map((item, index) => (
+                        <div className="data-line" key={index}>
+                          {item.konstruksi || '—'}
                         </div>
                       ))}
                     </td>
@@ -512,63 +550,52 @@ export default function FinishingRecap({
                     <td>{fmt(row.machine_speed)}</td>
 
                     <td>
-                      {(row.issues?.length
-                        ? row.issues
-                        : [
-                            {
-                              issue: row.issue,
-                              lost_minutes: null,
-                            },
-                          ]
-                      ).map((item, index) => (
-                        <div key={index}>
-                          {item.issue}
-                          {item.lost_minutes === null
-                            ? ''
-                            : ` (${fmt(item.lost_minutes)} menit)`}
+                      {(row.issues || []).map((entry, index) => (
+                        <div className="data-line" key={index}>
+                          <strong>{index + 1}. {entry.issue}</strong>
+
+                          {entry.lost_minutes !== null && (
+                            <div>
+                              {fmt(entry.lost_minutes)} menit
+                            </div>
+                          )}
+
+                          {entry.notes && (
+                            <small>{entry.notes}</small>
+                          )}
                         </div>
                       ))}
 
-                      <div>
-                        <strong>Total downtime:</strong>{' '}
-                        {fmt(downtimeMinutes(row))} menit
-                      </div>
-
-                      <div>
-                        <strong>Mesin jalan:</strong>{' '}
-                        {fmt(
-                          SHIFT_MINUTES - downtimeMinutes(row)
-                        )}{' '}
-                        menit
-                      </div>
-
-                      {downtimeMinutes(row) > SHIFT_MINUTES && (
-                        <div className="warning">
-                          Downtime melebihi 480 menit per shift;
-                          periksa catatan ini.
-                        </div>
-                      )}
+                      {(!row.issues || row.issues.length === 0) &&
+                        (row.issue || '—')}
                     </td>
 
-                    <td>{row.notes || '—'}</td>
+                    <td>
+                      {quantities.map((item, index) => (
+                        <div className="data-line" key={index}>
+                          {item.notes || '—'}
+                        </div>
+                      ))}
+                    </td>
 
                     <td>
                       <div className="row-actions">
                         <a
                           className="link-button"
-                          href={`/finishing?edit=${encodeURIComponent(
-                            row.id
-                          )}`}
+                          href={`/finishing?edit=${encodeURIComponent(row.id)}`}
                         >
                           Edit
                         </a>
 
                         <button
                           className="delete-recipe"
-                          disabled={busy}
+                          type="button"
+                          disabled={deleting !== null}
                           onClick={() => void remove(row)}
                         >
-                          Hapus
+                          {deleting === row.id
+                            ? 'Menghapus…'
+                            : 'Hapus'}
                         </button>
                       </div>
                     </td>
@@ -579,52 +606,61 @@ export default function FinishingRecap({
 
             <tfoot>
               <tr>
-                <th colSpan={3} scope="row">
-                  Total seluruh hasil filter (
-                  {fmt(total)} input, semua halaman)
+                <th colSpan={4} scope="row">
+                  Total ({fmt(total)} laporan)
                 </th>
 
                 <td>
-                  {totals.map((value, index) => (
-                    <div key={index}>{value}</div>
-                  ))}
-                </td>
-
-                <td>—</td>
-
-                <td>
                   <strong>
-                    Total downtime: {fmt(totalDowntime)} menit
+                    {fmt(totalsByUnit.Meter || 0)} meter
+                    <br />
+                    {fmt(totalsByUnit.Kodi || 0)} kodi
+                    <br />
+                    {fmt(totalsByUnit.Potong || 0)} potong
                   </strong>
                 </td>
 
-                <td colSpan={2}>—</td>
+                <td colSpan={6}>
+                  Total downtime: {fmt(totalDowntime)} menit
+                </td>
               </tr>
             </tfoot>
           </table>
 
-          {!rows.length && (
+          {!loading && !rows.length && (
             <p className="empty">
-              Belum ada data untuk filter ini.
+              Belum ada catatan untuk filter ini.
+            </p>
+          )}
+
+          {loading && (
+            <p className="empty">
+              Sedang memuat data…
             </p>
           )}
         </div>
 
         <div className="row-actions" style={{ marginTop: 16 }}>
           <button
-            disabled={page <= 1}
-            onClick={() => setPage(page - 1)}
+            type="button"
+            disabled={page <= 1 || loading}
+            onClick={() =>
+              setPage((current) => current - 1)
+            }
           >
             Sebelumnya
           </button>
 
           <span>
-            Halaman {page} dari {Math.max(1, Math.ceil(total / 100))}
+            Halaman {page} dari {totalPages}
           </span>
 
           <button
-            disabled={page * 100 >= total}
-            onClick={() => setPage(page + 1)}
+            type="button"
+            disabled={page >= totalPages || loading}
+            onClick={() =>
+              setPage((current) => current + 1)
+            }
           >
             Berikutnya
           </button>
@@ -632,9 +668,9 @@ export default function FinishingRecap({
       </section>
 
       {message && (
-        <p role="status" className="status">
+        <div role="status" className="status">
           {message}
-        </p>
+        </div>
       )}
     </AppShell>
   );

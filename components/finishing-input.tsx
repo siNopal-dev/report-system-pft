@@ -4,24 +4,29 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { useSearchParams } from 'next/navigation';
 import AppShell from './app-shell';
+import productionCodes from '../data/kode-produksi.json';
+
 import {
   finishingMachines,
   finishingShifts,
-  finishingUnits,
   finishingIssues,
+  finishingUnits,
   type FinishingSection,
+  type FinishingData,
   type ProductionQuantity,
 } from '../lib/finishing';
 
-type Form = {
-  production_date: string;
-  section: FinishingSection;
-  machine: string;
-  shift: string;
+type Form = Omit<
+  FinishingData,
+  'id' | 'created_at' | 'issue' | 'issues' | 'production_quantities' |
+  'production_quantity_2' | 'unit_2' | 'production_quantity_3' | 'unit_3'
+> & {
   production_quantities: ProductionQuantity[];
-  machine_speed: number;
-  issues: { issue: string; lost_minutes: string }[];
-  notes: string;
+  issues: {
+    issue: string;
+    lost_minutes: string;
+    notes: string;
+  }[];
 };
 
 function today() {
@@ -33,18 +38,55 @@ function today() {
   }).format(new Date());
 }
 
-const initial = (section: FinishingSection): Form => ({
-  production_date: today(),
-  section,
-  machine: finishingMachines[section][0],
-  shift: 'Shift 1',
-  production_quantities: [
-    { quantity: 0, unit: 'Meter', description: '' },
-  ],
-  machine_speed: 0,
-  issues: [{ issue: finishingIssues[0], lost_minutes: '' }],
-  notes: '',
-});
+function limitNotes(value: string, maxLength = 1000) {
+  return value.slice(0, maxLength);
+}
+
+function getKonstruksi(kodeProduksi: string) {
+  const kode = kodeProduksi.trim().toLowerCase();
+
+  if (!kode) return '';
+
+  return (
+    productionCodes.find(
+      (item) => item.kode_produksi.trim().toLowerCase() === kode
+    )?.konstruksi || ''
+  );
+}
+
+function emptyQuantity(): ProductionQuantity {
+  return {
+    quantity: 0,
+    unit: 'Kodi',
+    kode_produksi: '',
+    konstruksi: '',
+    notes: '',
+  };
+}
+
+function initial(section: FinishingSection): Form {
+  const first = emptyQuantity();
+
+  return {
+    production_date: today(),
+    section,
+    machine: finishingMachines[section][0],
+    shift: 'Shift 1',
+    production_quantity: 0,
+    unit: 'Kodi',
+    kode_produksi: '',
+    production_quantities: [first],
+    machine_speed: 0,
+    issues: [
+      {
+        issue: finishingIssues[0],
+        lost_minutes: '',
+        notes: '',
+      },
+    ],
+    notes: '',
+  };
+}
 
 export default function FinishingInput({
   username,
@@ -60,7 +102,11 @@ export default function FinishingInput({
   fullName?: string;
 }) {
   const edit = useSearchParams().get('edit');
-  const [form, setForm] = useState<Form>(() => initial(sections[0]));
+
+  const [form, setForm] = useState<Form>(() =>
+    initial(sections[0])
+  );
+
   const [loading, setLoading] = useState(!!edit);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
@@ -73,81 +119,99 @@ export default function FinishingInput({
     fetch(`/api/finishing?id=${encodeURIComponent(edit)}`, {
       cache: 'no-store',
     })
-      .then(async response => {
+      .then(async (response) => {
         const body = await response.json();
 
         if (!response.ok) {
           throw Error(body.error || 'Gagal membaca data.');
         }
 
-        if (active) {
-          const old = body.data;
+        const saved = body.data;
 
-          const quantities: ProductionQuantity[] =
-            Array.isArray(old.production_quantities)
-              ? old.production_quantities.map(
-                  (item: {
-                    quantity: number;
-                    unit: string;
-                    description?: string;
-                  }) => ({
-                    quantity: Number(item.quantity ?? 0),
-                    unit: finishingUnits.includes(item.unit)
-                      ? item.unit
-                      : 'Meter',
-                    description: String(item.description ?? ''),
-                  })
-                )
-              : [
-                  {
-                    quantity: Number(old.production_quantity ?? 0),
-                    unit: old.unit || 'Meter',
-                    description: '',
-                  },
-                  {
-                    quantity: Number(old.production_quantity_2 ?? 0),
-                    unit: old.unit_2 || 'Meter',
-                    description: '',
-                  },
-                  {
-                    quantity: Number(old.production_quantity_3 ?? 0),
-                    unit: old.unit_3 || 'Meter',
-                    description: '',
-                  },
-                ];
+        const quantities: ProductionQuantity[] =
+          Array.isArray(saved.production_quantities) &&
+          saved.production_quantities.length > 0
+            ? saved.production_quantities.map(
+                (row: ProductionQuantity) => ({
+                  quantity: Number(row.quantity || 0),
+                  unit: row.unit || 'Kodi',
+                  kode_produksi: row.kode_produksi || '',
+                  konstruksi:
+                    row.konstruksi ||
+                    getKonstruksi(row.kode_produksi || ''),
+                  notes: row.notes || row.description || '',
+                })
+              )
+            : [
+                {
+                  quantity: Number(saved.production_quantity || 0),
+                  unit: saved.unit || 'Meter',
+                  kode_produksi: saved.kode_produksi || '',
+                  konstruksi: getKonstruksi(saved.kode_produksi || ''),
+                  notes: saved.notes || '',
+                },
+                ...(saved.production_quantity_2 !== undefined
+                  ? [{ quantity: Number(saved.production_quantity_2 || 0), unit: saved.unit_2 || 'Meter', kode_produksi: '', konstruksi: '', notes: '' }]
+                  : []),
+                ...(saved.production_quantity_3 !== undefined
+                  ? [{ quantity: Number(saved.production_quantity_3 || 0), unit: saved.unit_3 || 'Meter', kode_produksi: '', konstruksi: '', notes: '' }]
+                  : []),
+              ];
 
-          setForm({
-            production_date: old.production_date,
-            section: old.section,
-            machine: old.machine,
-            shift: old.shift,
-            production_quantities:
-              quantities.length > 0
-                ? quantities
-                : initial(old.section).production_quantities,
-            machine_speed: Number(old.machine_speed ?? 0),
-            issues: (
-              old.issues?.length
-                ? old.issues
-                : [{ issue: old.issue, lost_minutes: null }]
-            ).map(
+        const savedIssues = Array.isArray(saved.issues)
+          ? saved.issues
+          : [];
+
+        const issues = savedIssues.length
+          ? savedIssues.map(
               (row: {
                 issue: string;
                 lost_minutes: number | null;
+                notes?: string;
               }) => ({
-                issue: row.issue,
+                issue: row.issue || finishingIssues[0],
                 lost_minutes:
-                  row.lost_minutes === null
+                  row.lost_minutes === null ||
+                  row.lost_minutes === undefined
                     ? ''
                     : String(row.lost_minutes),
+                notes: row.notes || '',
               })
-            ),
-            notes: old.notes || '',
+            )
+          : [
+              {
+                issue: saved.issue || finishingIssues[0],
+                lost_minutes: '',
+                notes: '',
+              },
+            ];
+
+        if (active) {
+          setForm({
+            production_date: saved.production_date,
+            section: saved.section,
+            machine: saved.machine,
+            shift: saved.shift,
+            production_quantity: quantities[0].quantity,
+            unit: quantities[0].unit,
+            kode_produksi: quantities[0].kode_produksi,
+            production_quantities: quantities,
+            machine_speed: Number(saved.machine_speed || 0),
+            issues,
+            notes: saved.notes || '',
           });
         }
       })
-      .catch(error => active && setMessage(error.message))
-      .finally(() => active && setLoading(false));
+      .catch((error) => {
+        if (active) {
+          setMessage(error.message);
+        }
+      })
+      .finally(() => {
+        if (active) {
+          setLoading(false);
+        }
+      });
 
     return () => {
       active = false;
@@ -155,83 +219,241 @@ export default function FinishingInput({
   }, [edit]);
 
   function change<K extends keyof Form>(key: K, value: Form[K]) {
-    setForm(old => ({ ...old, [key]: value }));
+    setForm((old) => ({
+      ...old,
+      [key]: value,
+    }));
   }
 
   function updateQuantity(
     index: number,
-    changes: Partial<ProductionQuantity>
+    patch: Partial<ProductionQuantity>
   ) {
-    setForm(old => ({
+    setForm((old) => ({
       ...old,
-      production_quantities: old.production_quantities.map((item, i) =>
-        i === index ? { ...item, ...changes } : item
+      production_quantities: old.production_quantities.map(
+        (row, i) =>
+          i === index
+            ? { ...row, ...patch }
+            : row
       ),
+    }));
+  }
+
+  function addQuantity() {
+    setForm((old) => {
+      if (old.production_quantities.length >= 500) {
+        return old;
+      }
+
+      return {
+        ...old,
+        production_quantities: [
+          ...old.production_quantities,
+          emptyQuantity(),
+        ],
+      };
+    });
+  }
+
+  function removeQuantity(index: number) {
+    setForm((old) => ({
+      ...old,
+      production_quantities:
+        old.production_quantities.filter(
+          (_, i) => i !== index
+        ),
     }));
   }
 
   function updateIssue(
     index: number,
-    changes: Partial<Form['issues'][number]>
+    patch: Partial<Form['issues'][number]>
   ) {
-    setForm(old => ({
+    setForm((old) => ({
       ...old,
       issues: old.issues.map((row, i) =>
-        i === index ? { ...row, ...changes } : row
+        i === index
+          ? { ...row, ...patch }
+          : row
+      ),
+    }));
+  }
+
+  function addIssue() {
+    setForm((old) => {
+      if (old.issues.length >= 30) return old;
+
+      return {
+        ...old,
+        issues: [
+          ...old.issues,
+          {
+            issue: finishingIssues[0],
+            lost_minutes: '',
+            notes: '',
+          },
+        ],
+      };
+    });
+  }
+
+  function removeIssue(index: number) {
+    setForm((old) => ({
+      ...old,
+      issues: old.issues.filter(
+        (_, i) => i !== index
       ),
     }));
   }
 
   async function save(event: FormEvent) {
     event.preventDefault();
+
     setBusy(true);
     setMessage('');
 
     try {
-      if (
-        form.issues.reduce(
-          (sum, row) => sum + Number(row.lost_minutes || 0),
-          0
-        ) > 1440
-      ) {
-        throw Error('Total downtime tidak boleh lebih dari 1.440 menit.');
+      if (form.production_quantities.length === 0) {
+        throw Error(
+          'Minimal harus ada satu kelompok jumlah produksi.'
+        );
       }
 
-      const data = {
-        ...form,
-        production_quantities: form.production_quantities.map(item => ({
-          quantity: item.quantity,
-          unit: item.unit,
-          description: (item.description ?? '').trim(),
-        })),
-        issues: form.issues.map(row => ({
+      if (form.production_quantities.length > 500) {
+        throw Error(
+          'Maksimal 500 kelompok produksi dalam satu laporan.'
+        );
+      }
+
+      if (form.issues.length === 0) {
+        throw Error(
+          'Minimal harus ada satu baris kendala.'
+        );
+      }
+
+      const totalDowntime = form.issues.reduce(
+        (sum, row) =>
+          sum + Number(row.lost_minutes || 0),
+        0
+      );
+
+      if (totalDowntime > 1440) {
+        throw Error(
+          'Total downtime tidak boleh lebih dari 1.440 menit.'
+        );
+      }
+
+      const quantities = form.production_quantities.map(
+        (row) => ({
+          quantity: Number(row.quantity),
+          unit: row.unit,
+          kode_produksi: row.kode_produksi.trim(),
+          konstruksi: getKonstruksi(row.kode_produksi),
+          notes: row.notes.trim(),
+        })
+      );
+
+      for (let index = 0; index < quantities.length; index++) {
+        const row = quantities[index];
+
+        if (!Number.isFinite(row.quantity) || row.quantity < 0) {
+          throw Error(
+            `Jumlah produksi kelompok ${index + 1} tidak valid.`
+          );
+        }
+
+        if (!row.unit) {
+          throw Error(
+            `Satuan kelompok ${index + 1} wajib dipilih.`
+          );
+        }
+
+        if (!row.kode_produksi) {
+          throw Error(
+            `Kode Produksi kelompok ${index + 1} wajib diisi.`
+          );
+        }
+
+        if (!row.konstruksi) {
+          throw Error(
+            `Konstruksi untuk Kode Produksi kelompok ${index + 1} tidak ditemukan. Periksa kode produksi.`
+          );
+        }
+      }
+
+      const first = quantities[0];
+
+      const issues = form.issues.map((row, index) => {
+        const minutes =
+          row.lost_minutes === ''
+            ? null
+            : Number(row.lost_minutes);
+
+        if (
+          minutes !== null &&
+          (!Number.isInteger(minutes) ||
+            minutes < 0 ||
+            minutes > 1440)
+        ) {
+          throw Error(
+            `Waktu downtime kendala ${index + 1} tidak valid.`
+          );
+        }
+
+        return {
           issue: row.issue,
-          lost_minutes:
-            row.lost_minutes === '' ? null : Number(row.lost_minutes),
-        })),
+          lost_minutes: minutes,
+          notes: row.notes.trim(),
+        };
+      });
+
+      const data = {
+        production_date: form.production_date,
+        section: form.section,
+        machine: form.machine,
+        shift: form.shift,
+        production_quantity: first.quantity,
+        unit: first.unit,
+        kode_produksi: first.kode_produksi,
+        machine_speed: Number(form.machine_speed),
+        issue: issues[0].issue,
+        issues,
+        notes: first.notes,
+        production_quantities: quantities,
       };
 
       const response = await fetch('/api/finishing', {
         method: edit ? 'PUT' : 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(edit ? { id: edit, data } : data),
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(
+          edit ? { id: edit, data } : data
+        ),
       });
 
       const body = await response.json();
 
       if (!response.ok) {
-        throw Error(body.error || 'Gagal menyimpan.');
+        throw Error(
+          body.error || 'Gagal menyimpan data.'
+        );
       }
 
       if (edit) {
         location.assign('/finishing/recap');
       } else {
-        setMessage('Data finishing berhasil disimpan.');
+        setMessage(
+          'Data finishing berhasil disimpan.'
+        );
         setForm(initial(sections[0]));
       }
     } catch (error) {
       setMessage(
-        error instanceof Error ? error.message : 'Gagal menyimpan.'
+        error instanceof Error
+          ? error.message
+          : 'Gagal menyimpan data.'
       );
     } finally {
       setBusy(false);
@@ -242,8 +464,14 @@ export default function FinishingInput({
     <AppShell username={username} role={role} isAdmin={isAdmin} fullName={fullName}>
       <div className="page-heading">
         <small>FINISHING · PRODUKSI</small>
-        <h1>{edit ? 'Edit Produksi Finishing' : 'Input Produksi Finishing'}</h1>
-        <p>Catat produksi setiap bagian, mesin, dan shift.</p>
+        <h1>
+          {edit
+            ? 'Edit Produksi Finishing'
+            : 'Input Produksi Finishing'}
+        </h1>
+        <p>
+          Catat produksi setiap bagian, mesin, dan shift.
+        </p>
       </div>
 
       <section className="panel">
@@ -260,7 +488,9 @@ export default function FinishingInput({
                   type="date"
                   required
                   value={form.production_date}
-                  onChange={e => change('production_date', e.target.value)}
+                  onChange={(e) =>
+                    change('production_date', e.target.value)
+                  }
                 />
               </label>
 
@@ -269,17 +499,25 @@ export default function FinishingInput({
                 <select
                   required
                   value={form.section}
-                  onChange={e => {
-                    const section = e.target.value as FinishingSection;
-                    setForm(old => ({
+                  onChange={(e) => {
+                    const section =
+                      e.target.value as FinishingSection;
+
+                    setForm((old) => ({
                       ...old,
                       section,
-                      machine: finishingMachines[section][0],
+                      machine:
+                        finishingMachines[section][0],
                     }));
                   }}
                 >
-                  {sections.map(section => (
-                    <option key={section}>{section}</option>
+                  {sections.map((section) => (
+                    <option
+                      key={section}
+                      value={section}
+                    >
+                      {section}
+                    </option>
                   ))}
                 </select>
               </label>
@@ -289,11 +527,20 @@ export default function FinishingInput({
                 <select
                   required
                   value={form.machine}
-                  onChange={e => change('machine', e.target.value)}
+                  onChange={(e) =>
+                    change('machine', e.target.value)
+                  }
                 >
-                  {finishingMachines[form.section].map(machine => (
-                    <option key={machine}>{machine}</option>
-                  ))}
+                  {finishingMachines[form.section].map(
+                    (machine) => (
+                      <option
+                        key={machine}
+                        value={machine}
+                      >
+                        {machine}
+                      </option>
+                    )
+                  )}
                 </select>
               </label>
 
@@ -302,135 +549,193 @@ export default function FinishingInput({
                 <select
                   required
                   value={form.shift}
-                  onChange={e => change('shift', e.target.value)}
+                  onChange={(e) =>
+                    change('shift', e.target.value)
+                  }
                 >
-                  {finishingShifts.map(shift => (
-                    <option key={shift}>{shift}</option>
+                  {finishingShifts.map((shift) => (
+                    <option
+                      key={shift}
+                      value={shift}
+                    >
+                      {shift}
+                    </option>
                   ))}
                 </select>
               </label>
             </div>
 
-            <h2 style={{ marginTop: 24 }}>Jumlah Produksi</h2>
+            <h2 style={{ marginTop: 24 }}>
+              Jumlah Produksi
+            </h2>
 
-            {form.production_quantities.map((item, index) => (
-              <div
-                key={index}
-                className="grid"
-                style={{
-                  marginBottom: 16,
-                  padding: 14,
-                  border: '1px solid #dce1e8',
-                  borderRadius: 8,
-                  alignItems: 'end',
-                }}
-              >
-                <label>
-                  Jumlah Produksi {index + 1}
-                  <input
-                    type="number"
-                    min="0"
-                    max="1000000000"
-                    step="any"
-                    required
-                    value={item.quantity}
-                    onChange={e =>
-                      updateQuantity(index, {
-                        quantity: Number(e.target.value),
-                      })
-                    }
-                  />
-                </label>
+            {form.production_quantities.map(
+              (row, index) => (
+                <div
+                  key={index}
+                  className="quantity-card"
+                >
+                  <div className="card-heading">
+                    <strong>
+                      Kelompok Produksi {index + 1}
+                    </strong>
 
-                <label>
-                  Satuan
-                  <select
-                    required
-                    value={item.unit}
-                    onChange={e =>
-                      updateQuantity(index, { unit: e.target.value })
-                    }
-                  >
-                    {finishingUnits.map(unit => (
-                      <option key={unit}>{unit}</option>
-                    ))}
-                  </select>
-                </label>
+                    <button
+                      type="button"
+                      disabled={
+                        form.production_quantities.length === 1
+                      }
+                      onClick={() =>
+                        removeQuantity(index)
+                      }
+                    >
+                      Hapus
+                    </button>
+                  </div>
 
-                <label>
-                  Keterangan (opsional)
-                  <input
-                    type="text"
-                    maxLength={100}
-                    placeholder="Contoh: BM/HP"
-                    value={item.description ?? ''}
-                    onChange={e =>
-                      updateQuantity(index, {
-                        description: e.target.value,
-                      })
-                    }
-                  />
-                </label>
+                  <div className="quantity-fields">
+                    <label>
+                      Jumlah Produksi
+                      <input
+                        type="number"
+                        min="0"
+                        max="1000000000"
+                        step="any"
+                        required
+                        value={row.quantity}
+                        onChange={(e) =>
+                          updateQuantity(index, {
+                            quantity:
+                              e.target.value === ''
+                                ? 0
+                                : Number(e.target.value),
+                          })
+                        }
+                      />
+                    </label>
 
-                {index >= 1 && (
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setForm(old => ({
-                        ...old,
-                        production_quantities:
-                          old.production_quantities.filter(
-                            (_, i) => i !== index
-                          ),
-                      }))
-                    }
-                    style={{
-                      width: 'fit-content',
-                      padding: '7px 12px',
-                      marginTop: 6,
-                    }}
-                  >
-                    Hapus jumlah produksi
-                  </button>
-                )}
-              </div>
-            ))}
+                    <label>
+                      Satuan
+                      <select
+                        required
+                        value={row.unit}
+                        onChange={(e) =>
+                          updateQuantity(index, {
+                            unit: e.target.value,
+                          })
+                        }
+                      >
+                        {finishingUnits.map((unit) => (
+                          <option
+                            key={unit}
+                            value={unit}
+                          >
+                            {unit}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+
+                    <label>
+                      Kode Produksi
+                      <input
+                        type="text"
+                        list={`daftar-kode-produksi-${index}`}
+                        placeholder="Ketik atau pilih kode"
+                        required
+                        value={row.kode_produksi}
+                        onChange={(e) =>
+                          updateQuantity(index, {
+                            kode_produksi: e.target.value,
+                          })
+                        }
+                      />
+
+                      <datalist
+                        id={`daftar-kode-produksi-${index}`}
+                      >
+                        {productionCodes.map(
+                          (item, i) => (
+                            <option
+                              key={`${item.kode_produksi}-${i}`}
+                              value={item.kode_produksi}
+                            />
+                          )
+                        )}
+                      </datalist>
+                    </label>
+
+                    <label>
+                      Konstruksi
+                      <input
+                        type="text"
+                        readOnly
+                        value={getKonstruksi(
+                          row.kode_produksi
+                        )}
+                        placeholder="Otomatis berdasarkan kode produksi"
+                      />
+                    </label>
+                  </div>
+
+                  <label className="full-width-field">
+                    Catatan Produksi (Opsional)
+                    <textarea
+                      maxLength={1000}
+                      rows={2}
+                      value={row.notes}
+                      onChange={(e) =>
+                        updateQuantity(index, {
+                          notes: limitNotes(e.target.value),
+                        })
+                      }
+                      placeholder="Isi catatan produksi jika diperlukan..."
+                    />
+                    <small>Maksimal 1.000 karakter.</small>
+                  </label>
+                </div>
+              )
+            )}
 
             <button
               type="button"
-              disabled={form.production_quantities.length >= 100}
-              onClick={() =>
-                setForm(old => ({
-                  ...old,
-                  production_quantities: [
-                    ...old.production_quantities,
-                    {
-                      quantity: 0,
-                      unit: 'Meter',
-                      description: '',
-                    },
-                  ],
-                }))
+              disabled={
+                form.production_quantities.length >= 500
               }
-              style={{ marginTop: 4 }}
+              onClick={addQuantity}
             >
-              + Tambah Jumlah Produksi
+              + Tambah Kelompok Produksi
             </button>
 
-            <label style={{ marginTop: 24 }}>
-              Kecepatan Mesin
-              <input
-                type="number"
-                min="0"
-                max="1000000000"
-                step="any"
-                required
-                value={form.machine_speed}
-                onChange={e =>
-                  change('machine_speed', Number(e.target.value))
-                }
-              />
-            </label>
+            <small className="helper">
+              Kelompok produksi dapat ditambahkan hingga
+              500 kelompok dalam satu laporan.
+            </small>
+
+            <div
+              className="grid"
+              style={{ marginTop: 24 }}
+            >
+              <label>
+                Kecepatan Mesin
+                <input
+                  type="number"
+                  min="0"
+                  max="1000000000"
+                  step="any"
+                  required
+                  value={form.machine_speed}
+                  onChange={(e) =>
+                    change(
+                      'machine_speed',
+                      e.target.value === ''
+                        ? 0
+                        : Number(e.target.value)
+                    )
+                  }
+                />
+              </label>
+            </div>
 
             <h2 style={{ marginTop: 24 }}>
               Daftar Downtime / Kendala
@@ -438,87 +743,95 @@ export default function FinishingInput({
 
             {form.issues.map((row, index) => (
               <div
-                className="grid"
+                className="issue-card"
                 key={index}
-                style={{ marginBottom: 14, alignItems: 'end' }}
               >
-                <label>
-                  Downtime {index + 1} (menit, opsional)
-                  <input
-                    type="number"
-                    min="0"
-                    max="1440"
-                    step="1"
-                    value={row.lost_minutes}
-                    onChange={e =>
-                      updateIssue(index, { lost_minutes: e.target.value })
-                    }
-                  />
-                </label>
+                <div className="card-heading">
+                  <strong>
+                    Kendala {index + 1}
+                  </strong>
 
-                <label>
-                  Kendala {index + 1}
-                  <select
-                    required
-                    value={row.issue}
-                    onChange={e =>
-                      updateIssue(index, { issue: e.target.value })
-                    }
+                  <button
+                    type="button"
+                    disabled={form.issues.length === 1}
+                    onClick={() => removeIssue(index)}
                   >
-                    {finishingIssues.map(issue => (
-                      <option key={issue}>{issue}</option>
-                    ))}
-                  </select>
-                </label>
+                    Hapus
+                  </button>
+                </div>
 
-                <button
-                  type="button"
-                  disabled={form.issues.length === 1}
-                  onClick={() =>
-                    setForm(old => ({
-                      ...old,
-                      issues: old.issues.filter((_, i) => i !== index),
-                    }))
-                  }
-                  style={{
-                    width: 'fit-content',
-                    padding: '7px 12px',
-                    justifySelf: 'start',
-                  }}
-                >
-                  Hapus
-                </button>
+                <div className="grid">
+                  <label>
+                    Waktu Downtime (Menit)
+                    <input
+                      type="number"
+                      min="0"
+                      max="1440"
+                      step="1"
+                      value={row.lost_minutes}
+                      onChange={(e) =>
+                        updateIssue(index, {
+                          lost_minutes: e.target.value,
+                        })
+                      }
+                      placeholder="Opsional"
+                    />
+                  </label>
+
+                  <label>
+                    Jenis Kendala
+                    <select
+                      required
+                      value={row.issue}
+                      onChange={(e) =>
+                        updateIssue(index, {
+                          issue: e.target.value,
+                        })
+                      }
+                    >
+                      {finishingIssues.map((issue) => (
+                        <option
+                          key={issue}
+                          value={issue}
+                        >
+                          {issue}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                </div>
+
+                <label className="full-width-field">
+                  Catatan Kendala (Opsional)
+                  <textarea
+                    rows={2}
+                    maxLength={1000}
+                    value={row.notes}
+                    onChange={(e) =>
+                      updateIssue(index, {
+                        notes: limitNotes(e.target.value),
+                      })
+                    }
+                    placeholder="Jelaskan kendala jika diperlukan..."
+                  />
+                  <small>Maksimal 1.000 karakter.</small>
+                </label>
               </div>
             ))}
 
             <button
               type="button"
               disabled={form.issues.length >= 30}
-              onClick={() =>
-                setForm(old => ({
-                  ...old,
-                  issues: [
-                    ...old.issues,
-                    { issue: finishingIssues[0], lost_minutes: '' },
-                  ],
-                }))
-              }
+              onClick={addIssue}
             >
               + Tambah Kendala
             </button>
 
-            <label style={{ marginTop: 18 }}>
-              Keterangan Umum (opsional)
-              <textarea
-                maxLength={1000}
-                rows={3}
-                value={form.notes}
-                onChange={e => change('notes', e.target.value)}
-              />
-            </label>
-
             <div className="row-actions">
-              <button className="primary" disabled={busy}>
+              <button
+                className="primary"
+                disabled={busy}
+              >
                 {busy
                   ? 'Menyimpan…'
                   : edit
@@ -526,7 +839,10 @@ export default function FinishingInput({
                     : 'Simpan Data'}
               </button>
 
-              <a className="link-button" href="/finishing/recap">
+              <a
+                className="link-button"
+                href="/finishing/recap"
+              >
                 Lihat Rekap
               </a>
             </div>
@@ -534,11 +850,94 @@ export default function FinishingInput({
         )}
 
         {message && (
-          <p role="status" className="status">
+          <p
+            role="status"
+            className="status"
+          >
             {message}
           </p>
         )}
       </section>
+
+      <style jsx>{`
+        .quantity-card,
+        .issue-card {
+          border: 1px solid var(--border, #d5dbe5);
+          border-radius: 12px;
+          padding: 16px;
+          margin-bottom: 16px;
+        }
+
+        .card-heading {
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          gap: 12px;
+          margin-bottom: 14px;
+        }
+
+        .card-heading button {
+          width: fit-content;
+          padding: 7px 12px;
+        }
+
+        .quantity-fields {
+          display: grid;
+          grid-template-columns: repeat(4, minmax(0, 1fr));
+          gap: 12px;
+          align-items: start;
+        }
+
+        .full-width-field {
+          display: block;
+          width: 100%;
+          max-width: 100%;
+          margin-top: 14px;
+        }
+
+        .full-width-field textarea {
+          display: block;
+          width: 100%;
+          max-width: 100%;
+          box-sizing: border-box;
+          margin-top: 6px;
+          resize: vertical;
+        }
+
+        .full-width-field small,
+        .helper {
+          display: block;
+          margin-top: 5px;
+          color: var(--muted, #64748b);
+          font-size: 12px;
+          font-weight: normal;
+        }
+
+        @media (max-width: 640px) {
+          .quantity-fields {
+            grid-template-columns: minmax(0, 1fr);
+            gap: 12px;
+          }
+
+          .quantity-fields label,
+          .full-width-field {
+            width: 100%;
+            min-width: 0;
+          }
+
+          .quantity-fields input,
+          .quantity-fields select {
+            width: 100%;
+            min-width: 0;
+            box-sizing: border-box;
+            min-height: 44px;
+          }
+
+          .full-width-field textarea {
+            min-height: 80px;
+          }
+        }
+      `}</style>
     </AppShell>
   );
 }
