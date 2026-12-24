@@ -59,6 +59,7 @@ function emptyQuantity(): ProductionQuantity {
     quantity: 0,
     unit: 'Kodi',
     kode_produksi: '',
+    kode_global: '',
     konstruksi: '',
     notes: '',
   };
@@ -75,6 +76,7 @@ function initial(section: FinishingSection): Form {
     production_quantity: 0,
     unit: 'Kodi',
     kode_produksi: '',
+    kode_global: '',
     production_quantities: [first],
     machine_speed: 0,
     issues: [
@@ -136,6 +138,7 @@ export default function FinishingInput({
                   quantity: Number(row.quantity || 0),
                   unit: row.unit || 'Kodi',
                   kode_produksi: row.kode_produksi || '',
+                  kode_global: row.kode_global || '',
                   konstruksi:
                     row.konstruksi ||
                     getKonstruksi(row.kode_produksi || ''),
@@ -147,14 +150,15 @@ export default function FinishingInput({
                   quantity: Number(saved.production_quantity || 0),
                   unit: saved.unit || 'Meter',
                   kode_produksi: saved.kode_produksi || '',
+                  kode_global: saved.kode_global || '',
                   konstruksi: getKonstruksi(saved.kode_produksi || ''),
                   notes: saved.notes || '',
                 },
                 ...(saved.production_quantity_2 !== undefined
-                  ? [{ quantity: Number(saved.production_quantity_2 || 0), unit: saved.unit_2 || 'Meter', kode_produksi: '', konstruksi: '', notes: '' }]
+                  ? [{ quantity: Number(saved.production_quantity_2 || 0), unit: saved.unit_2 || 'Meter', kode_produksi: '', kode_global: '', konstruksi: '', notes: '' }]
                   : []),
                 ...(saved.production_quantity_3 !== undefined
-                  ? [{ quantity: Number(saved.production_quantity_3 || 0), unit: saved.unit_3 || 'Meter', kode_produksi: '', konstruksi: '', notes: '' }]
+                  ? [{ quantity: Number(saved.production_quantity_3 || 0), unit: saved.unit_3 || 'Meter', kode_produksi: '', kode_global: '', konstruksi: '', notes: '' }]
                   : []),
               ];
 
@@ -195,6 +199,7 @@ export default function FinishingInput({
             production_quantity: quantities[0].quantity,
             unit: quantities[0].unit,
             kode_produksi: quantities[0].kode_produksi,
+            kode_global: quantities[0].kode_global || '',
             production_quantities: quantities,
             machine_speed: Number(saved.machine_speed || 0),
             issues,
@@ -349,7 +354,8 @@ export default function FinishingInput({
           quantity: Number(row.quantity),
           unit: row.unit,
           kode_produksi: row.kode_produksi.trim(),
-          konstruksi: getKonstruksi(row.kode_produksi),
+          kode_global: (row.kode_global || '').trim(),
+          konstruksi: row.konstruksi.trim(),
           notes: row.notes.trim(),
         })
       );
@@ -377,7 +383,7 @@ export default function FinishingInput({
 
         if (!row.konstruksi) {
           throw Error(
-            `Konstruksi untuk Kode Produksi kelompok ${index + 1} tidak ditemukan. Periksa kode produksi.`
+            `Konstruksi kelompok ${index + 1} wajib diisi. Pilih dari daftar atau ketik manual.`
           );
         }
       }
@@ -416,6 +422,7 @@ export default function FinishingInput({
         production_quantity: first.quantity,
         unit: first.unit,
         kode_produksi: first.kode_produksi,
+        kode_global: first.kode_global,
         machine_speed: Number(form.machine_speed),
         issue: issues[0].issue,
         issues,
@@ -644,11 +651,14 @@ export default function FinishingInput({
                         placeholder="Ketik atau pilih kode"
                         required
                         value={row.kode_produksi}
-                        onChange={(e) =>
+                        onChange={(e) => {
+                          const kode = e.target.value;
+                          const automaticConstruction = getKonstruksi(kode);
                           updateQuantity(index, {
-                            kode_produksi: e.target.value,
-                          })
-                        }
+                            kode_produksi: kode,
+                            konstruksi: automaticConstruction || row.konstruksi,
+                          });
+                        }}
                       />
 
                       <datalist
@@ -666,15 +676,36 @@ export default function FinishingInput({
                     </label>
 
                     <label>
+                      Kode Global (Opsional)
+                      <input
+                        type="text"
+                        maxLength={100}
+                        value={row.kode_global || ''}
+                        onChange={(e) => updateQuantity(index, {
+                          kode_global: e.target.value,
+                        })}
+                        placeholder="Masukkan kode global jika ada"
+                      />
+                    </label>
+
+                    <label>
                       Konstruksi
                       <input
                         type="text"
-                        readOnly
-                        value={getKonstruksi(
-                          row.kode_produksi
-                        )}
-                        placeholder="Otomatis berdasarkan kode produksi"
+                        list={`daftar-konstruksi-${index}`}
+                        maxLength={500}
+                        required
+                        value={row.konstruksi}
+                        onChange={(e) => updateQuantity(index, {
+                          konstruksi: e.target.value,
+                        })}
+                        placeholder="Pilih atau ketik konstruksi"
                       />
+                      <datalist id={`daftar-konstruksi-${index}`}>
+                        {productionCodes.map((item, i) => (
+                          <option key={`${item.konstruksi}-${i}`} value={item.konstruksi} />
+                        ))}
+                      </datalist>
                     </label>
                   </div>
 

@@ -37,6 +37,7 @@ export type ProductionQuantity = {
   quantity: number;
   unit: string;
   kode_produksi: string;
+  kode_global: string;
   konstruksi: string;
   notes: string;
   /** Retained when reading older rows that used description. */
@@ -56,6 +57,7 @@ export type FinishingData = {
   production_quantity_3: number;
   unit_3: string;
   kode_produksi: string;
+  kode_global: string;
   production_quantities?: ProductionQuantity[];
   machine_speed: number;
   issue: string;
@@ -129,13 +131,15 @@ export function validateFinishing(raw: unknown) {
           quantity: data.production_quantity,
           unit: data.unit,
           kode_produksi: data.kode_produksi,
-          konstruksi: '',
+          kode_global: data.kode_global ?? '',
+          konstruksi: data.konstruksi ?? '',
           notes: data.notes,
         },
         {
           quantity: data.production_quantity_2,
           unit: data.unit_2,
           kode_produksi: '',
+          kode_global: '',
           konstruksi: '',
           notes: '',
         },
@@ -143,6 +147,7 @@ export function validateFinishing(raw: unknown) {
           quantity: data.production_quantity_3,
           unit: data.unit_3,
           kode_produksi: '',
+          kode_global: '',
           konstruksi: '',
           notes: '',
         },
@@ -160,6 +165,7 @@ export function validateFinishing(raw: unknown) {
     const quantity = Number(row.quantity);
     const unit = String(row.unit ?? '');
     const kodeProduksi = row.kode_produksi ?? (index === 0 ? data.kode_produksi : '');
+    const kodeGlobal = row.kode_global ?? (index === 0 ? data.kode_global ?? '' : '');
     const konstruksi = row.konstruksi ?? '';
     const notes = row.notes ?? row.description ?? '';
 
@@ -169,7 +175,9 @@ export function validateFinishing(raw: unknown) {
       quantity > 1e9 ||
       !finishingUnits.includes(unit) ||
       !asText(kodeProduksi, 100) ||
+      !asText(kodeGlobal, 100) ||
       !asText(konstruksi, 500) ||
+      !konstruksi.trim() ||
       !asText(notes, 1000)
     ) {
       return null;
@@ -179,6 +187,7 @@ export function validateFinishing(raw: unknown) {
       quantity,
       unit,
       kode_produksi: kodeProduksi.trim(),
+      kode_global: kodeGlobal.trim(),
       konstruksi: konstruksi.trim(),
       notes: notes.trim(),
     });
@@ -251,6 +260,7 @@ export function validateFinishing(raw: unknown) {
     production_quantity_3: third?.quantity ?? 0,
     unit_3: third?.unit ?? first.unit,
     kode_produksi: first.kode_produksi,
+    kode_global: first.kode_global,
     production_quantities,
     machine_speed: speed,
     issue: issues[0].issue,

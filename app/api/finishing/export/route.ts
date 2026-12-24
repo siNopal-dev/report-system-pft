@@ -14,6 +14,7 @@ type ProductionQuantity = {
   quantity: number;
   unit: string;
   kode_produksi: string;
+  kode_global: string;
   konstruksi: string;
   notes: string;
   description?: string;
@@ -38,6 +39,7 @@ type FinishingRow = {
   production_quantity_3: number;
   unit_3: string;
   kode_produksi: string;
+  kode_global: string;
   machine_speed: number;
   issue: string;
   issues: FinishingIssue[] | null;
@@ -93,6 +95,7 @@ export async function GET(request: NextRequest) {
       { header: 'Jumlah Produksi', key: 'quantity', width: 20 },
       { header: 'Satuan', key: 'unit', width: 12 },
       { header: 'Kode Produksi', key: 'kode_produksi', width: 22 },
+      { header: 'Kode Global', key: 'kode_global', width: 22 },
       { header: 'Konstruksi', key: 'konstruksi', width: 22 },
       { header: 'Catatan Produksi', key: 'notes', width: 40 },
       { header: 'Kecepatan Mesin', key: 'speed', width: 20 },
@@ -183,6 +186,7 @@ export async function GET(request: NextRequest) {
             production_quantity_3::float8,
             unit_3,
             kode_produksi,
+            kode_global,
             machine_speed::float8,
             issue,
             issues,
@@ -213,14 +217,15 @@ export async function GET(request: NextRequest) {
                   quantity: Number(row.production_quantity) || 0,
                   unit: row.unit || '',
                   kode_produksi: row.kode_produksi || '',
+                  kode_global: row.kode_global || '',
                   konstruksi: '',
                   notes: row.notes || '',
                 },
                 ...(Object.prototype.hasOwnProperty.call(row, 'production_quantity_2')
-                  ? [{ quantity: Number(row.production_quantity_2) || 0, unit: row.unit_2 || '', kode_produksi: '', konstruksi: '', notes: '' }]
+                  ? [{ quantity: Number(row.production_quantity_2) || 0, unit: row.unit_2 || '', kode_produksi: '', kode_global: '', konstruksi: '', notes: '' }]
                   : []),
                 ...(Object.prototype.hasOwnProperty.call(row, 'production_quantity_3')
-                  ? [{ quantity: Number(row.production_quantity_3) || 0, unit: row.unit_3 || '', kode_produksi: '', konstruksi: '', notes: '' }]
+                  ? [{ quantity: Number(row.production_quantity_3) || 0, unit: row.unit_3 || '', kode_produksi: '', kode_global: '', konstruksi: '', notes: '' }]
                   : []),
               ];
 
@@ -237,7 +242,8 @@ export async function GET(request: NextRequest) {
             quantity: Number(item.quantity) || 0,
             unit: item.unit || '',
             kode_produksi: item.kode_produksi || '',
-            konstruksi: construction,
+            kode_global: item.kode_global || (item === quantities[0] ? row.kode_global || '' : ''),
+            konstruksi: item.konstruksi || construction,
             notes: item.notes || item.description || '',
             speed: Number(row.machine_speed) || 0,
           });

@@ -32,6 +32,7 @@ const columns = `
   p.production_quantity_3::float8,
   p.unit_3,
   p.kode_produksi,
+  p.kode_global,
   p.machine_speed::float8,
   p.issue,
   p.issues,
@@ -155,6 +156,7 @@ export async function GET(request: NextRequest) {
               'quantity', p.production_quantity,
               'unit', p.unit,
               'kode_produksi', p.kode_produksi,
+              'kode_global', p.kode_global,
               'konstruksi', '',
               'notes', p.notes
             ),
@@ -162,6 +164,7 @@ export async function GET(request: NextRequest) {
               'quantity', p.production_quantity_2,
               'unit', p.unit_2,
               'kode_produksi', '',
+              'kode_global', '',
               'konstruksi', '',
               'notes', ''
             ),
@@ -169,6 +172,7 @@ export async function GET(request: NextRequest) {
               'quantity', p.production_quantity_3,
               'unit', p.unit_3,
               'kode_produksi', '',
+              'kode_global', '',
               'konstruksi', '',
               'notes', ''
             )
@@ -282,6 +286,7 @@ export async function POST(request: NextRequest) {
         production_quantity_3,
         unit_3,
         kode_produksi,
+        kode_global,
         machine_speed,
         issue,
         issues,
@@ -291,7 +296,7 @@ export async function POST(request: NextRequest) {
       )
       values (
         $1, $2, $3, $4, $5, $6, $7, $8,
-        $9, $10, $11, $12, $13, $14::jsonb, $15, $16::jsonb, $17
+        $9, $10, $11, $12, $13, $14, $15::jsonb, $16, $17::jsonb, $18
       )
       returning id
       `,
@@ -307,6 +312,7 @@ export async function POST(request: NextRequest) {
         data.production_quantity_3,
         data.unit_3,
         first.kode_produksi,
+        first.kode_global,
         data.machine_speed,
         data.issue,
         JSON.stringify(data.issues),
@@ -375,14 +381,15 @@ export async function PUT(request: NextRequest) {
         production_quantity_3 = $9,
         unit_3 = $10,
         kode_produksi = $11,
-        machine_speed = $12,
-        issue = $13,
-        issues = $14::jsonb,
-        notes = $15,
-        production_quantities = $16::jsonb,
+        kode_global = $12,
+        machine_speed = $13,
+        issue = $14,
+        issues = $15::jsonb,
+        notes = $16,
+        production_quantities = $17::jsonb,
         updated_at = now()
-      where id = $17
-        and section = any($18::text[])
+      where id = $18
+        and section = any($19::text[])
       returning id
       `,
       [
@@ -397,6 +404,7 @@ export async function PUT(request: NextRequest) {
         data.production_quantity_3,
         data.unit_3,
         first.kode_produksi,
+        first.kode_global,
         data.machine_speed,
         data.issue,
         JSON.stringify(data.issues),

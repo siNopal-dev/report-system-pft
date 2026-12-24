@@ -32,6 +32,7 @@ type FinishingRow = {
   production_quantity_3?: number;
   unit_3?: string;
   kode_produksi: string;
+  kode_global: string;
   machine_speed: number;
   issue: string;
   issues: IssueEntry[];
@@ -84,8 +85,9 @@ function quantitiesOf(row: FinishingRow): ProductionQuantity[] {
     Array.isArray(row.production_quantities) &&
     row.production_quantities.length > 0
   ) {
-    return row.production_quantities.map((item) => ({
+    return row.production_quantities.map((item, index) => ({
       ...item,
+      kode_global: item.kode_global || (index === 0 ? row.kode_global || '' : ''),
       konstruksi: item.konstruksi || getKonstruksi(item.kode_produksi || ''),
       notes: item.notes || item.description || '',
     }));
@@ -96,14 +98,15 @@ function quantitiesOf(row: FinishingRow): ProductionQuantity[] {
       quantity: Number(row.production_quantity || 0),
       unit: row.unit || '',
       kode_produksi: row.kode_produksi || '',
+      kode_global: row.kode_global || '',
       konstruksi: '',
       notes: row.notes || '',
     },
     ...(Object.prototype.hasOwnProperty.call(row, 'production_quantity_2')
-      ? [{ quantity: Number(row.production_quantity_2 || 0), unit: row.unit_2 || '', kode_produksi: '', konstruksi: '', notes: '' }]
+      ? [{ quantity: Number(row.production_quantity_2 || 0), unit: row.unit_2 || '', kode_produksi: '', kode_global: '', konstruksi: '', notes: '' }]
       : []),
     ...(Object.prototype.hasOwnProperty.call(row, 'production_quantity_3')
-      ? [{ quantity: Number(row.production_quantity_3 || 0), unit: row.unit_3 || '', kode_produksi: '', konstruksi: '', notes: '' }]
+      ? [{ quantity: Number(row.production_quantity_3 || 0), unit: row.unit_3 || '', kode_produksi: '', kode_global: '', konstruksi: '', notes: '' }]
       : []),
   ];
 }
@@ -499,6 +502,7 @@ export default function FinishingRecap({
                   'Shift',
                   'Jumlah Produksi',
                   'Kode Produksi',
+                  'Kode Global',
                   'Konstruksi',
                   'Kecepatan Mesin',
                   'Kendala',
@@ -535,6 +539,14 @@ export default function FinishingRecap({
                       {quantities.map((item, index) => (
                         <div className="data-line" key={index}>
                           {item.kode_produksi || '—'}
+                        </div>
+                      ))}
+                    </td>
+
+                    <td>
+                      {quantities.map((item, index) => (
+                        <div className="data-line" key={index}>
+                          {item.kode_global || '—'}
                         </div>
                       ))}
                     </td>
