@@ -14,3 +14,7 @@ Form menyediakan baris Downtime dan Kendala yang dapat ditambah atau dihapus seb
 
 ## Satuan dan downtime
 Versi terbaru memilih satuan Meter atau Kodi dan menampilkan total terpisah per satuan. Jalankan migrasi `supabase/printing_production_units.sql` sekali pada database yang belum memilikinya. Nama tabel lama dipertahankan agar data dan aplikasi lama tetap kompatibel selama proses deploy.
+
+## Daftar kendala Printing terbaru
+Dropdown Input Produksi Printing menyediakan: Ganti Motif, Cuci Plangkan, Persiapan Produksi, Ganti Warna, Boiler Thouble, Perbaikan Screen, Mesin Throuble, Uap Down, Couting Blanket, Perbaikan Rakel, Screen Sobek/Bocor, Tunggu Pasta, Tunggu Kain, Cuci Washer, Cuci Spray, Kain Throuble, Air Habis, Listrik Padam, Kebersihan Mesin, Screen Kotor, dan Lain-lain. Label lama dipertahankan untuk kompatibilitas catatan historis, tetapi tidak ditawarkan sebagai pilihan baru.
+Migrasi `supabase/printing_issue_options_update.sql` memperbarui constraint daftar kendala untuk deployment yang sudah berjalan; nilai lama tetap diizinkan agar data historis tetap kompatibel.

@@ -9,7 +9,11 @@ alter table public.printing_lost_time add constraint printing_production_quantit
 alter table public.printing_lost_time add constraint printing_unit_check check (unit in ('Meter','Kodi'));
 alter table public.printing_lost_time drop constraint if exists printing_lost_time_issue_check;
 alter table public.printing_lost_time add constraint printing_lost_time_issue_check check (issue in (
- 'Tidak Ada','Ganti Motif/Warna','Cuci Plangkan','Persiapan Produksi','Pasta Saring',
- 'Mesin Trouble','Uap Down','Screen Sobek/Bocor','Tunggu Pasta','Tunggu Kain',
- 'Kain Trouble','Air Mati','Listrik Padam','perbaikan Screen','Perbaikan Rakhel','Lain-lain'));
+ 'Ganti Motif','Cuci Plangkan','Persiapan Produksi','Ganti Warna','Boiler Thouble',
+ 'Perbaikan Screen','Mesin Throuble','Uap Down','Couting Blanket','Perbaikan Rakel',
+ 'Screen Sobek/Bocor','Tunggu Pasta','Tunggu Kain','Cuci Washer','Cuci Spray',
+ 'Kain Throuble','Air Habis','Listrik Padam','Kebersihan Mesin','Screen Kotor','Lain-lain',
+ -- Nilai lama tetap diizinkan untuk mempertahankan riwayat.
+ 'Tidak Ada','Ganti Motif/Warna','Pasta Saring','Mesin Trouble','Kain Trouble',
+ 'Air Mati','perbaikan Screen','Perbaikan Rakhel'));
 commit;

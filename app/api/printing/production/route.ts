@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { currentUser, sameOrigin } from '../../../../lib/auth';
 import { database } from '../../../../lib/server-db';
+import { allPrintingIssueValues } from '../../../../lib/printing-issues';
 
 export const dynamic = 'force-dynamic';
 
@@ -8,24 +9,7 @@ const shifts = ['Shift 1', 'Shift 2', 'Shift 3'];
 const machines = ['F1', 'F2', 'F3'];
 const validId = (id: unknown): id is string => typeof id === 'string' &&
   /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id);
-const issues = [
-  'Tidak Ada',
-  'Ganti Motif/Warna',
-  'Cuci Plangkan',
-  'Persiapan Produksi',
-  'Pasta Saring',
-  'Mesin Trouble',
-  'Uap Down',
-  'Screen Sobek/Bocor',
-  'Tunggu Pasta',
-  'Tunggu Kain',
-  'Kain Trouble',
-  'Air Mati',
-  'Listrik Padam',
-  'perbaikan Screen',
-  'Perbaikan Rakhel',
-  'Lain-lain',
-];
+const issues: readonly string[] = allPrintingIssueValues;
 
 function fail(error: string, status: number) {
   return NextResponse.json({ error }, { status });

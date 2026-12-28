@@ -39,7 +39,7 @@ Hak akses baru menggunakan `role` (`admin` atau `user`) dan `access_group` (`all
 Koneksi database melalui server dengan query berparameter. Sesi disimpan pada `ppc_sessions` dan cookie HttpOnly. Tabel finishing menerapkan RLS serta menolak akses anonim. Filter dan hak akses diverifikasi di server. Beberapa kendala dapat disimpan dalam satu input produksi; kolom `issue` lama tetap berisi kendala pertama untuk kompatibilitas.
 
 ## Printing
-Menu menggunakan nama Input Produksi Printing dan Rekap Produksi Printing. Jumlah produksi memilih Meter atau Kodi, sehingga total rekap dipisah sesuai satuannya. Downtime (menit) opsional; kendala dapat dipilih Tidak Ada. Catatan Printing lama tetap disimpan di tabel `printing_lost_time`, dan kolom `production_meters` lama tetap dipertahankan untuk kompatibilitas sementara.
+Menu menggunakan nama Input Produksi Printing dan Rekap Produksi Printing. Jumlah produksi memilih Meter atau Kodi, sehingga total rekap dipisah sesuai satuannya. Downtime (menit) opsional. Dropdown kendala Printing menggunakan daftar terbaru: Ganti Motif, Cuci Plangkan, Persiapan Produksi, Ganti Warna, Boiler Thouble, Perbaikan Screen, Mesin Throuble, Uap Down, Couting Blanket, Perbaikan Rakel, Screen Sobek/Bocor, Tunggu Pasta, Tunggu Kain, Cuci Washer, Cuci Spray, Kain Throuble, Air Habis, Listrik Padam, Kebersihan Mesin, Screen Kotor, dan Lain-lain. Nilai kendala historis tetap diterima API agar data lama bisa diedit tanpa mengubah riwayat. Jalankan `supabase/printing_issue_options_update.sql` pada database yang sudah berjalan sebelum deploy versi ini; migrasi hanya memperbarui constraint header kendala dan tidak mengubah catatan lama.
 
 
 ## Migrasi lama tiga kolom jumlah

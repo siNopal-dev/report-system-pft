@@ -3,25 +3,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { useSearchParams } from 'next/navigation';
 import AppShell from './app-shell';
-
-const issues = [
-  'Tidak Ada',
-  'Ganti Motif/Warna',
-  'Cuci Plangkan',
-  'Persiapan Produksi',
-  'Pasta Saring',
-  'Mesin Trouble',
-  'Uap Down',
-  'Screen Sobek/Bocor',
-  'Tunggu Pasta',
-  'Tunggu Kain',
-  'Kain Trouble',
-  'Air Mati',
-  'Listrik Padam',
-  'perbaikan Screen',
-  'Perbaikan Rakhel',
-  'Lain-lain',
-];
+import { printingIssues } from '../lib/printing-issues';
 
 type IssueRow = {
   issue: string;
@@ -49,7 +31,7 @@ const initialForm = (): LostTimeForm => ({
   mc_flat: 'F1',
   production_quantity: '',
   unit: 'Meter',
-  issues: [{ issue: 'Tidak Ada', lost_minutes: '' }],
+  issues: [{ issue: '', lost_minutes: '' }],
   notes: '',
 });
 
@@ -104,7 +86,7 @@ export default function PrintingInput({ username, role, isAdmin, fullName }: Pri
   function addIssue() {
     setForm((current) => ({
       ...current,
-      issues: [...current.issues.filter(row => row.issue !== 'Tidak Ada'), { issue: 'Ganti Motif/Warna', lost_minutes: '' }],
+      issues: [...current.issues.filter(row => row.issue !== 'Tidak Ada'), { issue: '', lost_minutes: '' }],
     }));
   }
 
@@ -120,6 +102,11 @@ export default function PrintingInput({ username, role, isAdmin, fullName }: Pri
 
     if (form.issues.length === 0) {
       setMessage('Tambahkan minimal satu kendala.');
+      return;
+    }
+
+    if (form.issues.some((row) => !row.issue)) {
+      setMessage('Pilih kendala pada setiap baris sebelum menyimpan.');
       return;
     }
 
@@ -252,14 +239,20 @@ export default function PrintingInput({ username, role, isAdmin, fullName }: Pri
               <label>
                 Kendala {index + 1}
                 <select
+                  required
                   value={row.issue}
                   onChange={(event) =>
                     updateIssue(index, { issue: event.target.value, lost_minutes: event.target.value === 'Tidak Ada' ? '' : row.lost_minutes })
                   }
                 >
-                  {issues.filter((issue) => issue !== 'Tidak Ada' || form.issues.length === 1).map((issue) => (
-                    <option key={issue}>{issue}</option>
+                  <option value="">Pilih kendala</option>
+                  {row.issue && !printingIssues.some((issue) => issue === row.issue) && (
+                    <option value={row.issue}>{row.issue} (data lama)</option>
+                  )}
+                  {printingIssues.map((issue) => (
+                    <option key={issue} value={issue}>{issue}</option>
                   ))}
+                  {row.issue === 'Tidak Ada' && <option value="Tidak Ada">Tidak Ada (data lama)</option>}
                 </select>
               </label>
 

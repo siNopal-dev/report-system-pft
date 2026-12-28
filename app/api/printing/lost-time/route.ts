@@ -1,28 +1,13 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { currentUser, sameOrigin } from '../../../../lib/auth';
 import { database } from '../../../../lib/server-db';
+import { allPrintingIssueValues } from '../../../../lib/printing-issues';
 
 export const dynamic = 'force-dynamic';
 
 const shifts = ['Shift 1', 'Shift 2', 'Shift 3'];
 const machines = ['F1', 'F2', 'F3'];
-const issues = [
-  'Ganti Motif/Warna',
-  'Cuci Plangkan',
-  'Persiapan Produksi',
-  'Pasta Saring',
-  'Mesin Trouble',
-  'Uap Down',
-  'Screen Sobek/Bocor',
-  'Tunggu Pasta',
-  'Tunggu Kain',
-  'Kain Trouble',
-  'Air Mati',
-  'Listrik Padam',
-  'perbaikan Screen',
-  'Perbaikan Rakhel',
-  'Lain-lain',
-];
+const issues: readonly string[] = allPrintingIssueValues;
 
 function fail(error: string, status: number) {
   return NextResponse.json({ error }, { status });
