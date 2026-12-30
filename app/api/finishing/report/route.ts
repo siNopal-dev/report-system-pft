@@ -7,7 +7,7 @@ export const runtime='nodejs';export const dynamic='force-dynamic';
 const fail=(error:string,status:number)=>NextResponse.json({error},{status});
 const validMonth=(month:unknown):month is string=>typeof month==='string'&&/^\d{4}-(0[1-9]|1[0-2])$/.test(month)&&Number(month.slice(0,4))>=2000&&Number(month.slice(0,4))<=2100;
 const validShift=(shift:unknown):shift is string|null=>shift===null||shift===''||reportShifts.includes(String(shift));
-const permitted=(role:string,stages:string[])=>role!=='process'?definitions:definitions.filter(d=>stages.some(s=>({bakar:'Bakar Bulu',washing:'Desizing/Washing',kalender:'Calendar',stenter:'Stenter'} as Record<string,string>)[d.id]===s));
+const permitted=(role:string,stages:string[])=>role!=='process'?definitions:definitions.filter(d=>stages.some(s=>({bakar:'Bakar Bulu',washing:'Desizing/Washing',kalender:'Calender',stenter:'Stenter'} as Record<string,string>)[d.id]===s));
 async function access(){const user=await currentUser();return user&&finishingAllowed(user)?user:null}
 export async function GET(request:NextRequest){
  try {const user=await access();if(!user)return fail('Silakan login dengan akses finishing.',403);
