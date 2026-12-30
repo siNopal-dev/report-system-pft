@@ -1,8 +1,8 @@
 export const finishingMachines = {
   'Bakar Bulu': ['Mesin 1', 'Mesin 2'],
   Stenter: ['Yamuna', 'Mikwang I', 'Mikwang II'],
-  'Desizing/Washing': ['Xian Lian', 'Panon', 'Haspel'],
-  Calendar: ['Sando', 'Wakayama', 'Ramish'],
+  'Desizing/Washing': ['Xian Lian', 'Panon', 'Haspel', 'JET DRYER'],
+  Calender: ['Sando', 'Wakayama', 'Ramish'],
 } as const;
 
 export type FinishingSection = keyof typeof finishingMachines;
@@ -97,9 +97,7 @@ export function allowedSections(user: AccessUser): FinishingSection[] {
   const stage =
     user.process_stage === 'Desizing / Washing'
       ? 'Desizing/Washing'
-      : user.process_stage === 'Calender'
-        ? 'Calendar'
-        : user.process_stage;
+      : user.process_stage;
 
   return finishingSections.filter((section) => section === stage);
 }
