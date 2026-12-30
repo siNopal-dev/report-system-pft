@@ -1,7 +1,7 @@
 export const finishingMachines = {
   'Bakar Bulu': ['Mesin 1', 'Mesin 2'],
   Stenter: ['Yamuna', 'Mikwang I', 'Mikwang II'],
-  'Desizing/Washing': ['Xian Lian', 'Panon', 'Haspel', 'JET DRYER'],
+  'Desizing/Washing': ['Xian Lian', 'Panon', 'Haspel', 'Jet Dryer'],
   Calender: ['Sando', 'Wakayama', 'Ramish'],
 } as const;
 
